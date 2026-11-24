@@ -18,3 +18,4 @@ import Test.DivisionRandom
 import Test.Refutation
 import Test.Decide
 import Test.DecideRandom
+import Test.Interface

@@ -2,11 +2,16 @@
 
 ------------------------------------------------------------------------
 -- The interface (brief section 5), for integer coefficients and the
--- lexicographic order.  So far: normal forms, expressions, the
--- certificate checker, soundness in every commutative ring (M1); strong
--- bases with cofactors by the algorithm of brief 4.4, total by the
--- termination proof of brief 4.5, and the decision of membership from
--- them (M4, M5).
+-- lexicographic order, with generators and cofactors as vectors.
+-- RIGS.Solver.List has the same with lists.
+--
+--   normal forms and expressions (Poly, Expr, normalise, reify)
+--   certificates and their checker (comb, _∈⟨_⟩, check, certify),
+--     and the closure of ⟨E⟩ (∈-0, ∈-gen, ∈-+, ∈--, ∈-·)
+--   strong bases with cofactors, by the algorithm of brief 4.4, total by
+--     the termination proof of 4.5 (strongBasis, StrongBasis), and the
+--     decision of membership (decide, _∈?⟨_⟩)
+--   the semantics in every commutative ring (⟦_⟧, combine, sound, soundₑ)
 ------------------------------------------------------------------------
 
 module RIGS.Solver where
@@ -33,6 +38,7 @@ import RIGS.Polynomial.Eval
 import RIGS.Polynomial.Expr
 import RIGS.Ideal
 import RIGS.StrongBasis.Buchberger
+import RIGS.StrongBasis.Lift
 
 open RIGS.Polynomial.Base ℤ-coefficients (lex _) public
   using ( Poly; terms; Term; _x^_; coeffOf; monOf
@@ -41,8 +47,10 @@ open RIGS.Polynomial.Base ℤ-coefficients (lex _) public
 open RIGS.Polynomial.Expr ℤ-coefficients (lex _) public
 open RIGS.Ideal ℤ-coefficients (lex _) public
   using (comb; _∈⟨_⟩; certificate; cofactors; equation; check; certify)
+open RIGS.StrongBasis.Lift (lex _) public
+  using (∈-0; ∈-gen; ∈-+; ∈--; ∈-·)
 open RIGS.StrongBasis.Buchberger (lex _) public
-  using (StrongBasis; strongBasis; decide; _∈?⟨_⟩)
+  using (StrongBasis; module StrongBasis; strongBasis; decide; _∈?⟨_⟩)
 
 -- integer literals for expressions; natural-number literals keep working
 instance

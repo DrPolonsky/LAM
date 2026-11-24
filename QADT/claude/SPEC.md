@@ -1,8 +1,8 @@
 # RIGS: specification for WP1
 
-This document fixes what WP1 will formalise: the definitions, the theorem statements and the module plan. It implements `WP1-ring-solver.md` (the brief) and `WP1-addendum.md` (the addendum, which wins where the two differ). Signatures are in Agda notation and are binding up to naming and the placement of implicit arguments. Section 13 records every place where this document departs from the brief, and every later change to a statement goes there too, with a date.
+This document fixes what WP1 formalises: the definitions, the theorem statements and the module plan. It implements `WP1-ring-solver.md` (the brief) and `WP1-addendum.md` (the addendum, which wins where the two differ). Signatures are in Agda notation and are binding up to naming and the placement of implicit arguments. Section 13 records every place where this document departs from the brief, and every later change to a statement goes there too, with a date.
 
-Version 6, 24 November 2026 (M5). Version 1 was the M0 kickoff; the changes since are items 8 to 23 of section 13.
+Version 7, 24 November 2026 (M6, final for WP1). Version 1 was the M0 kickoff; the changes since are items 8 to 24 of section 13.
 
 ## 1. Library and build
 
@@ -12,7 +12,7 @@ Version 6, 24 November 2026 (M5). Version 1 was the M0 kickoff; the changes sinc
 - Every module starts with `{-# OPTIONS --safe --cubical-compatible #-}`. The library flag `--warning=noUnsupportedIndexedMatch` is the same as stdlib's own. No postulates, pragmas that disable checks, or holes; `--safe` and batch checking enforce this, and `tools/check.sh` checks that every module asks for `--safe`.
 - `tools/check.sh` builds `RIGS.Everything` and the test `Everything`, then runs the oracle.
 
-Agda 2.8.0.2. The GHC backend is not needed for M0 to M3. Whether it is usable will be settled when a compiled runner is wanted (section 11).
+Agda 2.8.0.2. The GHC backend was not needed: every test runs by evaluation in the type checker (STATUS.md, measurements). A compiled runner remains in TODO.md, item 4.
 
 ## 2. Foundations (D1)
 
@@ -242,13 +242,15 @@ record _∈⟨_⟩ (p : Poly n) (E : Vec (Poly n) k) : Set where
     cofactors : Vec (Poly n) k                           -- data (L1)
     equation  : p ≡ comb cofactors E
 
-comb-+   : comb (cs +ᵥ ds) E ≡ comb cs E +ₚ comb ds E
-comb-·   : comb (t ·ᵥ cs) E ≡ t · comb cs E
-comb-e   : comb (unit i) E ≡ lookup E i
--- closure: ∈-gen, ∈-0, ∈-+, ∈-·, ∈--
+-- closure (RIGS.StrongBasis.Lift)
+∈-0   : 0ₚ ∈⟨ E ⟩
+∈-gen : ∀ i → lookup E i ∈⟨ E ⟩
+∈-+   : p ∈⟨ E ⟩ → q ∈⟨ E ⟩ → p +ₚ q ∈⟨ E ⟩
+∈--   : p ∈⟨ E ⟩ → -ₚ p ∈⟨ E ⟩
+∈-·   : ∀ t → p ∈⟨ E ⟩ → t ·ₚ p ∈⟨ E ⟩
 ```
 
-These follow from `*-+ˡ` and `*-·ˡ` alone. Every cofactor the algorithm produces is built from the unit vectors with `+ᵥ` and `·ᵥ`, as in the oracle, so composing combinations never needs associativity of `_*ₚ_`.
+The closure lemmas go through representations as lists of steps (section 13, items 18 and 24): `expand-comb` turns cofactors into steps, `comb-cofs` turns steps back into cofactors, and the step-list algebra does the rest. So composing combinations never needs associativity of `_*ₚ_`.
 
 The L2 statements, for every `R : CommutativeRing r ℓ` at any levels and every `ρ : Vec (Carrier R) n`, with `⟦_⟧` taken through `ℤ⟶ R`:
 
@@ -462,10 +464,11 @@ Measured in M0 (`test/Test/AFEval.agda`, STATUS.md). Forcing an accessibility pr
 - L3: `test/Test/NatCoefficients.agda` instantiates sections 5 and 6 with ℕ and checks semiring identities into a `CommutativeSemiring`.
 - `test/Test/AFEval*.agda`: evaluation of AF-derived proofs (done).
 - Timings for the table at M4 and M5, recorded in STATUS.md.
+- M6: `test/Test/Interface.agda` decides the table through the `List` interface and checks certificates composed with the closure lemmas. The examples `RIGS.Examples.*` pin the cofactors and bases that the README shows, by `refl`.
 
 ## 13. Changes relative to the brief and the addendum
 
-1. **Generators as vectors.** `E : Vec (Poly n) k`, and cofactors are `Vec (Poly n) k`, in place of `List`. The interface module will also offer the `List` form of brief section 5 as a thin wrapper.
+1. **Generators as vectors.** `E : Vec (Poly n) k`, and cofactors are `Vec (Poly n) k`, in place of `List`. `RIGS.Solver.List` offers the `List` form of brief section 5 as a thin wrapper (M6, item 24).
 2. **ℕᵏ is `Vec ℕ k`** in the ports of the seed files, in place of the seed's iterated product, so that labels and exponent vectors share one representation and one order (`Pointwise _≤_`).
 3. **Generic layer over the ACR.** Sections 5 and 6 are parametrised by coefficients and target as in stdlib's solver, which the brief names in L3. The `CommutativeRing` statements of section 7 are its instances.
 4. **Evaluation by padded accessibility, not a fuel fallback** (section 11.3). Same guarantees, one loop. If you prefer the fuel-and-fallback construction of A4, it fits the same interface.
@@ -488,6 +491,7 @@ Measured in M0 (`test/Test/AFEval.agda`, STATUS.md). Forcing an accessibility pr
 21. **The step relation carries the invariant** (M5). A state is data only (basis, α, e). A step carries the invariant of the state it leaves: `LabelOK` and G-closedness, as fields of `Step`. T5 takes the invariant of a run's origin from the run's first step. Version 5 kept the invariant in a refinement of the states; A4 allows either.
 22. **`basisFuel` is removed** (M5). `strongBasis` replaces it, and the exit checks of item 17 are gone. G-closedness, the non-zero elements and the embedding are invariants (`Good`, `Embeds`). The tests run without fuel. To make the proofs case on the tests without with-clauses, `insert`'s test is a `Dec` argument of `add`. `initial` iterates over `List.allFin k`. The computation is unchanged.
 23. **New supporting lemmas** (M5). In `RIGS.Polynomial.Properties`: `coeff-lm`, `coeff-gt`, `lt-char` (a non-zero coefficient with only zeros above it is the leading term), `coeff-+ₚ`, `coeff-·ₚ`, `coeff-·ₚ-top`, `coeff-·ₚ-gt`. In `RIGS.Coefficient.Integer`: `∣∣≢0`, and the re-exports `∣⇒∣ᵤ`, `∣ᵤ⇒∣`.
+24. **The linearity lemmas of `comb` are replaced** (M6). Version 5 still listed `comb-+`, `comb-·` and `comb-e` (section 7), which item 18 made unnecessary. They are replaced by `expand-comb` and `comb-cofs`. The closure lemmas `∈-0`, `∈-gen`, `∈-+`, `∈--` and `∈-·` are proved from these and exported by both interface modules. `RIGS.Solver.List` provides the `List` form of item 1: the brief's `comb`, `_∈⟨_⟩`, `_∈?⟨_⟩`, `strongBasis`, `combine`, `sound` and `soundₑ` over lists, converted to and from the vector form (`toVec` pads a short cofactor list with zeros).
 
 No theorem statement of the brief has been weakened.
 
@@ -507,7 +511,7 @@ No theorem statement of the brief has been weakened.
 | `RIGS.Ideal` | 7, except the linearity lemmas `comb-+`, `comb-·` (M2) | M1, done |
 | `RIGS.Polynomial.Properties` | 5.2: `poly-ext`, `coeff-⊕`, the group laws (M2); the term-action laws, `*ₚ-+ˡ`, `termₚ-*` (M3); `·ₚ-identity` (M4); `lt-char` and the coefficients of `·ₚ` (M5) | done |
 | `RIGS.Reduction` | 8: `divide` (M2, done) | M2, done |
-| `RIGS.StrongBasis.Lift` | `liftSteps`, `lift-sum`, `∈-trans` (the role of `lift`) | M4, done |
+| `RIGS.StrongBasis.Lift` | `liftSteps`, `lift-sum`, `∈-trans` (the role of `lift`) (M4); the closure lemmas of section 7 (M6) | done |
 | `RIGS.StrongBasis.Base` | 9.1 | M3, done |
 | `RIGS.StrongBasis.Steps` | sums of steps below a bound, leading terms, splitting, `clean` | M3, done |
 | `RIGS.StrongBasis.Criterion` | `theoremC′` | M3, done |
@@ -516,6 +520,7 @@ No theorem statement of the brief has been weakened.
 | `RIGS.StrongBasis.Closed` | `Closed`, `Div`, `gpoly-lt`, `one-pass` | M5, done |
 | `RIGS.StrongBasis.Buchberger` | elements with cofactors, `insert`, `decide` (M4); T1, the invariants, total `strongBasis`, `_∈?⟨_⟩` (M5) | M4, M5, done |
 | `RIGS.StrongBasis.Termination` | `d`, T2 to T5, `wf` (the instance of `dickson-wf-fast`) | M5, done |
-| `RIGS.Solver` | brief section 5: certificate checker, `combine`, `sound`, `soundₑ` (M1); `strongBasis`, `decide`, `_∈?⟨_⟩` (M5); the `List` wrappers (M6) | M1 to M6 |
-| `RIGS.Examples.GaussianIntegers`, `RIGS.Examples.ZSqrtMinus5` | README examples | M6 |
+| `RIGS.Solver` | brief section 5 with vectors: certificate checker, `combine`, `sound`, `soundₑ` (M1); `strongBasis`, `decide`, `_∈?⟨_⟩` (M5); closure lemmas (M6) | done |
+| `RIGS.Solver.List` | brief section 5 with lists | M6, done |
+| `RIGS.Examples.GaussianIntegers`, `RIGS.Examples.ZSqrtMinus5` | README examples | M6, done |
 | `RIGS.Everything` | all modules | always |
