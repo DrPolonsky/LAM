@@ -2,7 +2,7 @@
 
 This document fixes what WP1 will formalise: the definitions, the theorem statements and the module plan. It implements `WP1-ring-solver.md` (the brief) and `WP1-addendum.md` (the addendum, which wins where the two differ). Signatures are in Agda notation and are binding up to naming and the placement of implicit arguments. Section 13 records every place where this document departs from the brief, and every later change to a statement goes there too, with a date.
 
-Version 1, 24 November 2026 (M0).
+Version 2, 24 November 2026 (M1). Version 1 was the M0 kickoff; the changes made in M1 are items 8 to 11 of section 13.
 
 ## 1. Library and build
 
@@ -37,13 +37,20 @@ Nothing in the library rewrites along `≡` on the carrier of a target ring. `�
 The polynomial normal form, its operations, evaluation and the identity checker (sections 5 and 6) are parametrised by a coefficient structure, so that ℕ can replace ℤ:
 
 ```agda
-record Coefficients c : Set (lsuc c) where
+record Coefficients : Set₁ where          -- RIGS.Coefficient
   field
-    rawRing : RawRing c c          -- stdlib; for ℕ, -_ = id (as in fromCommutativeSemiring)
-    _≟_     : DecidableEquality (RawRing.Carrier rawRing)
+    Carrier : Set
+    _+_ _*_ : Op₂ Carrier ;  -_ : Op₁ Carrier ;  0# 1# : Carrier
+    _≟_     : DecidableEquality Carrier
+    isCommutativeSemiring : IsCommutativeSemiring _≡_ _+_ _*_ 0# 1#
+    zero-product : ∀ x y → x * y ≡ 0# → x ≡ 0# ⊎ y ≡ 0#     -- no zero divisors
+    1≢0  : 1# ≢ 0#
+    -‿0  : - 0# ≡ 0#
+    -‿≡0 : ∀ x → - x ≡ 0# → x ≡ 0#
+  rawRing : RawRing 0ℓ 0ℓ                 -- for stdlib's morphism record
 ```
 
-The instances are `ℤ-coefficients`, the ring ℤ, and `ℕ-coefficients`, the semiring ℕ with `-_ = id`. A test instantiates sections 5 and 6 with ℕ and evaluates into a `CommutativeSemiring` (section 12). Only sections 7 onwards are specific to ℤ.
+The instances are `ℤ-coefficients`, the ring ℤ, and `ℕ-coefficients`, the semiring ℕ with `-_ = id` (as in `fromCommutativeSemiring`). The coefficient laws are needed only by the coefficient-level lemmas of 5.2; evaluation (section 6) uses only the morphism. A test instantiates sections 5 and 6 with ℕ and evaluates into a `CommutativeSemiring` (section 12). Only sections 7 onwards are specific to ℤ.
 
 ### 3.2 `RIGS.Coefficient.Integer`: the Euclidean facts
 
@@ -121,16 +128,17 @@ Parameters: `K : Coefficients c` and `O`. `C` is the coefficient carrier.
 ### 5.1 `RIGS.Polynomial.Base`
 
 ```agda
-Term n    = C × Mon n                       -- c · x^α
+data Term (n : ℕ) : Set where
+  _x^_ : C → Mon n → Term n                 -- c · x^α; a data type, not a pair (13, item 9)
 RawPoly n = List (Term n)
 
-isCanonical : RawPoly n → Bool              -- every coefficient ≢ 0#, monomials strictly decreasing in O
+data Canon (b : Bound n) : RawPoly n → Set  -- coefficients ≢ 0#, monomials strictly decreasing, all below b
 
-record Poly (n : ℕ) : Set c where
-  constructor poly
+record Poly (n : ℕ) : Set where
+  constructor mkPoly
   field
     terms      : RawPoly n
-    .canonical : T (isCanonical terms)      -- irrelevant; relevant copies by recompute when needed
+    .canonical : Canon ⊤ᵇ terms             -- irrelevant
 
 0ₚ 1ₚ : Poly n
 con   : C → Poly n
@@ -149,7 +157,9 @@ lc : Poly n → C
 NonZero p = terms p ≢ []
 ```
 
-The algorithms of sections 8 to 10 compute on `terms`. Proofs live outside the data they compute with: the only proof inside `Poly` is the irrelevant canonicity field. Whether the field is irrelevant or a relevant `T`-value will be settled at M1 by measurement; the statements do not depend on it.
+The algorithms of sections 8 to 10 compute on `terms`. Proofs live outside the data they compute with: the only proof inside `Poly` is the irrelevant canonicity field. Operations on `Poly` are defined by matching on `mkPoly`, which binds the field irrelevantly; irrelevant projections are not used, as they are unsafe. Addition is a merge whose outer recursion is on the first list and whose helper `⊕-go` recurses on the second, so that every recursive call is on variables. Proofs about `_⊕_` follow the same structure.
+
+`coeff` has sum semantics: `coeff xs m` adds up every coefficient of `m` in `xs`. It is correct for every raw list, and it is the coefficient proper for canonical lists. `RIGS.Polynomial.Sum` proves, for any setoid commutative monoid, that a coefficient-linear function summed over `xs ⊕ ys` is the sum of its sums over `xs` and `ys`. Evaluation and the coefficient laws are both instances of this lemma.
 
 ### 5.2 `RIGS.Polynomial.Properties`
 
@@ -181,9 +191,9 @@ lt-cancel : lt p ≡ lt (-ₚ q) ... → p +ₚ q ≡ 0ₚ ⊎ lm (p +ₚ q) < l
 
 ## 6. Evaluation and the identity checker (L2, L3)
 
-### 6.1 `RIGS.Polynomial.Eval`
+### 6.1 `RIGS.Polynomial.Expr` and `RIGS.Polynomial.Eval`
 
-Parameters, in addition to `K` and `O`: a target `R : AlmostCommutativeRing r ℓ` and a coefficient morphism `φ : rawRing K -Raw-AlmostCommutative⟶ R`. Following stdlib's solver, the `AlmostCommutativeRing` (ACR) covers commutative rings through `fromCommutativeRing` and commutative semirings through `fromCommutativeSemiring`. So everything in this section holds for setoid-based commutative semirings, and (ADT, `Iso`) will be an instance of it, as L3 asks.
+`Expr`, `normalise` and `reify` do not depend on a target and live in `RIGS.Polynomial.Expr`. The evaluation module takes as parameters, in addition to `K` and `O`, a target `R : AlmostCommutativeRing r ℓ` and a coefficient morphism `φ : rawRing K -Raw-AlmostCommutative⟶ R`. Following stdlib's solver, the `AlmostCommutativeRing` (ACR) covers commutative rings through `fromCommutativeRing` and commutative semirings through `fromCommutativeSemiring`. So everything in this section holds for setoid-based commutative semirings, and (ADT, `Iso`) will be an instance of it, as L3 asks.
 
 ```agda
 data Expr (n : ℕ) : Set c where
@@ -415,6 +425,10 @@ Measured in M0 (`test/Test/AFEval.agda`, STATUS.md). Forcing an accessibility pr
 5. **Total `lt`, `lm`, `lc`**, with a default value for `0ₚ` and `NonZero` hypotheses where they matter.
 6. **No ring structure on `Poly`.** Only the abelian group, the term action and left-linearity of `_*ₚ_` are proved. Consequently the stretch goal (non-membership witnessed by ℤ[X]/⟨E⟩ as a setoid ring) would additionally need associativity, commutativity and distributivity of `_*ₚ_`. That remains a stretch goal.
 7. **Tests as a separate library**, and the build through `tools/agda` (section 1).
+8. **Coefficients are an integral domain** (M1, 3.1). This holds for ℤ and ℕ. It lets the term action map over a canonical list with a single zero test. It also gives `lt-·` without filtering. It does not affect the target rings.
+9. **`Term` is a data type** `c x^ m` (M1). With a pair, a rebuilt pattern `(c , m) ∷ xs` in a recursive call is not visible to the termination checker as the original argument.
+10. **`RIGS.Solver` exists from M1**, with the parts available so far. It exports literal overloading for expressions over ℤ: the instances `Number (Expr n)`, `Negative (Expr n)` and `Number ℕ`, together with `fromNat`, `fromNeg` and `tt`, since Agda overloads literals only when `fromNat` is in scope.
+11. **`RIGS.Polynomial.Properties` moves to M2** (M1). M1's statements need only the semantic lemmas of section 6. The coefficient-level laws of 5.2 are first used by the division equation of section 8.
 
 No theorem statement of the brief has been weakened.
 
@@ -424,13 +438,15 @@ No theorem statement of the brief has been weakened.
 |---|---|---|
 | `RIGS.WellFounded.AlmostFull` | AF, intersection theorem, `af-≤ⁿ`, Dickson (sequence form) | M0, done |
 | `RIGS.WellFounded.FromAF` | `wf-from-af`, `dickson-wf`, `skip`, `dickson-wf-fast` | M0, done |
-| `RIGS.Coefficient.Integer` | 3.2 | M1 |
-| `RIGS.Coefficient` | `Coefficients`, `ℤ-coefficients`, `ℕ-coefficients` | M1 |
-| `RIGS.Monomial`, `RIGS.Monomial.Order`, `RIGS.Monomial.Lex` | 4 | M1 |
-| `RIGS.Polynomial.Base` | 5.1 | M1 |
-| `RIGS.Polynomial.Properties` | 5.2 | M1 |
-| `RIGS.Polynomial.Eval` | 6 | M1 |
-| `RIGS.Ideal` | 7 | M1 |
+| `RIGS.Coefficient` | `Coefficients` (3.1) | M1, done |
+| `RIGS.Coefficient.Integer`, `RIGS.Coefficient.Natural` | the instances; the Euclidean facts of 3.2 in M2 | M1, done; M2 |
+| `RIGS.Coefficient.Morphism` | `ℤ⟶`, `ℕ⟶` (6.2) | M1, done |
+| `RIGS.Monomial`, `RIGS.Monomial.Order`, `RIGS.Monomial.Lex` | 4 | M1, done |
+| `RIGS.Polynomial.Base` | 5.1 | M1, done |
+| `RIGS.Polynomial.Sum` | sums over merges (5.1) | M1, done |
+| `RIGS.Polynomial.Expr`, `RIGS.Polynomial.Eval` | 6.1 | M1, done |
+| `RIGS.Ideal` | 7, except the linearity lemmas `comb-+`, `comb-·` (M2) | M1, done |
+| `RIGS.Polynomial.Properties` | 5.2 | M2 |
 | `RIGS.Reduction` | 8 | M2 |
 | `RIGS.StrongBasis.Base` | 9.1 | M2/M3 |
 | `RIGS.StrongBasis.Criterion` | Theorem C | M3 |
@@ -438,6 +454,6 @@ No theorem statement of the brief has been weakened.
 | `RIGS.StrongBasis.Buchberger` | `insert`, T1, `basisFuel` | M4 |
 | `RIGS.StrongBasis.Termination` | T2 to T5, the instance of `dickson-wf-fast` | M5 |
 | `RIGS.StrongBasis.Buchberger` (cont.) | total `strongBasis` | M5 |
-| `RIGS.Solver` | brief section 5: `_∈?⟨_⟩`, `strongBasis`, `combine`, `sound`, the `List` wrappers | M5/M6 |
+| `RIGS.Solver` | brief section 5: certificate checker, `combine`, `sound`, `soundₑ` (M1, done); `_∈?⟨_⟩`, `strongBasis`, the `List` wrappers | M1 to M6 |
 | `RIGS.Examples.GaussianIntegers`, `RIGS.Examples.ZSqrtMinus5` | README examples | M6 |
 | `RIGS.Everything` | all modules | always |

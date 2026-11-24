@@ -14,5 +14,7 @@ import RIGS.Polynomial.Base
 import RIGS.Polynomial.Sum
 import RIGS.Polynomial.Expr
 import RIGS.Polynomial.Eval
+import RIGS.Ideal
+import RIGS.Solver
 import RIGS.WellFounded.AlmostFull
 import RIGS.WellFounded.FromAF

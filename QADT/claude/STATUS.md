@@ -1,28 +1,50 @@
 # STATUS
 
-Last updated 24 November 2026.
+Last updated 24 November 2026 (M1).
 
 ## Current milestone
 
-**M0 (kickoff) is complete**, together with the A4 first task (port of the Dickson seed files). D1 to D6 were settled by the addendum, so checkpoint 0 is a report rather than a wait. The open questions below do not block M1. Next: M1, polynomials and the certificate checker.
+**M1 is complete** (24 November 2026): polynomials, normal forms, evaluation into any commutative ring and any commutative semiring, `normalise` sound, and the certificate checker. Next: **M2**, strong top-reduction and division. It starts with `RIGS.Polynomial.Properties` (SPEC 5.2), which M1 did not need (SPEC 13, item 11).
 
 ## What is proved
 
-A theorem counts as proved when its module type-checks under `--safe --cubical-compatible` with no postulates and no holes. `tools/check.sh` verifies this for every module.
+A theorem counts as proved when its module type-checks under `--safe --cubical-compatible` with no postulates and no holes. `tools/check.sh` verifies this for every module. Nothing is behind fuel.
 
-| Module | Proved | Only tested | Behind fuel |
-|---|---|---|---|
-| `RIGS.WellFounded.AlmostFull` | `AF`, `af-mono`, `af-comap`, `af-good`, `af-≤`, `af-zero`, `af-one`, `af-two`, `af-∩`, `af-⊠`, `af-≤ⁿ`, `dickson`, `dickson₂` | n/a | n/a |
-| `RIGS.WellFounded.FromAF` | `acc-from-af`, `wf-from-af`, `dickson-wf`, `skip`, `dickson-wf-fast` | n/a | n/a |
+| Module | Proved |
+|---|---|
+| `RIGS.WellFounded.AlmostFull` | `AF`, `af-mono`, `af-comap`, `af-good`, `af-≤`, `af-zero`, `af-one`, `af-two`, `af-∩`, `af-⊠`, `af-≤ⁿ`, `dickson`, `dickson₂` |
+| `RIGS.WellFounded.FromAF` | `acc-from-af`, `wf-from-af`, `dickson-wf`, `skip`, `dickson-wf-fast` |
+| `RIGS.Coefficient` (+ `.Integer`, `.Natural`) | the coefficient record; ℤ and ℕ are instances |
+| `RIGS.Coefficient.Morphism` | `ℕ⟶ S`: ℕ → any commutative semiring, a semiring morphism (`fromℕ-+`, `fromℕ-*`); `ℤ⟶ R`: ℤ → any commutative ring, a ring morphism (`fromℤ-+`, `fromℤ-*`, `fromℤ-neg`, `fromℤ-⊖`) |
+| `RIGS.Monomial` | commutative monoid laws of `_·ₘ_`, cancellation, `∣ₘ` reflexive and transitive, `∣ₘ-·ₘ`, `·ₘ-/ₘ`, `/ₘ-correct` |
+| `RIGS.Monomial.Order` | the interface; derived `·-monoʳ`, `∣⇒≤` |
+| `RIGS.Monomial.Lex` | lex is a strict total order, well-founded (`<ₗ-wellFounded`), compatible with `_·ₘ_`, with `1ₘ` least: `lex n : MonomialOrder n` |
+| `RIGS.Polynomial.Base` | the operations preserve canonicity: `⊕-canon`, `negate-canon`, `scale-canon`, `⊙-canon`, `⊛-canon`, `conᵣ-canon`, `varᵣ-canon`; decidable equality `_≟ₚ_` |
+| `RIGS.Polynomial.Sum` | `sum-⊕`: a coefficient-linear map summed over a merge, in any setoid commutative monoid |
+| `RIGS.Polynomial.Eval` | in any ACR, through any coefficient morphism: `⟦+⟧`, `⟦-⟧`, `⟦·⟧`, `⟦*⟧`, `⟦con⟧`, `⟦var⟧`, `normalise-sound`, `reify-sound`, `solve` |
+| `RIGS.Ideal` | `certify` (certificate from a successful check); `⟦comb⟧`, `combine`, `sound` in any ACR |
+| `RIGS.Solver` | the ℤ/lex instance; `combine`, `sound`, `soundₑ` for every `CommutativeRing c ℓ` |
 
-Nothing about polynomials exists yet. `SPEC.md` lists the statements to come.
+Not yet written: `RIGS.Polynomial.Properties` (SPEC 5.2), the linearity lemmas of `RIGS.Ideal`, and everything from section 8 of SPEC on.
 
-Test modules (library `RIGS-test`):
+## Tests (library `RIGS-test`)
 
-- `Test.AFEval` defines two toy loops that recurse on accessibility proofs from `dickson-wf` and `dickson-wf-fast`.
-- `Test.AFEvalCheck` checks their step counts by `refl`.
+| Module | What it checks |
+|---|---|
+| `Test.PolyCompute` | normal forms by `refl`: (x+1)(x−1), (x+y)³, x − x |
+| `Test.Certificates` | **M1 demonstration.** All 11 "in" certificates of the table in brief section 8 are accepted by the checker, which Agda evaluates when it solves the implicit proof in `certify`. One wrong certificate is rejected (`isYes … ≡ false`). `soundₑ` turns rows 1, 4 and 8a into theorems about an arbitrary commutative ring. |
+| `Test.NatCoefficients` | L3: with ℕ coefficients, `solve` proves (x+y)² = x²+2xy+y² and (1+x)³ = 1+3x+3x²+x³ in an arbitrary commutative semiring |
+| `Test.AFEval`, `Test.AFEvalCheck` | evaluation of accessibility proofs from `dickson-wf` and `dickson-wf-fast` (M0) |
 
-## Kickoff findings (section 3 of the brief)
+A pitfall found while writing the demonstration: a definition without a type signature, such as `c = accept r`, leaves the trailing implicit proof un-inserted, so the check never runs. The test therefore gives every certificate a signature. It was also confirmed that a wrong certificate with a signature fails to type-check.
+
+## Measurements (M1)
+
+Cold builds, with stdlib already built: the library takes 5.0 s, the tests 4.0 s. Per test module, including about 2 s of loading: `Test.Certificates` (11 certificates and 3 soundness theorems) 2.9 s, `Test.PolyCompute` 2.5 s, `Test.NatCoefficients` 2.7 s. `tools/check.sh` takes about 16 s warm, 10 s of it the oracle.
+
+## History: M0
+
+### Kickoff findings (section 3 of the brief)
 
 1. **Environment.**
    - Agda 2.8.0.2 at `/opt/homebrew/bin/agda`.
@@ -39,7 +61,7 @@ Test modules (library `RIGS-test`):
 5. **Prior art.** Not needed for D2 (A2: F1).
 6. **`SPEC.md`** has been written. D1 to D6 are as ruled in A2.
 
-## A4 first task: the Dickson seed files
+### A4 first task: the Dickson seed files
 
 1. `seed/Dickson.agda` type-checks: `--safe --without-K`, no warnings, 0.2 s, checked freshly from a copy without interface files.
 2. `seed/DicksonWF.agda` type-checks unchanged in the same way (0.1 s). No repair was needed. Its header said "NOT TYPE-CHECKED"; with your permission it now records the check, and the code is unchanged.
@@ -49,7 +71,7 @@ Test modules (library `RIGS-test`):
    - Two Agda-level fixes were needed. Level parameters of `AF` had to be explicit, because a generalised level became an index. Named implicit arguments had to follow telescope order.
 4. **Outcome:** no critical issue. One serious finding, with a fix:
 
-### Measurement: forcing AF-derived accessibility proofs
+#### Measurement: forcing AF-derived accessibility proofs
 
 Toy loops in `Test.AFEval`, timed with `tools/bench_af.sh`. Times are wall-clock for one `refl` test and include about 1.5 s of loading.
 
@@ -72,6 +94,7 @@ So forcing a proof that passes through the intersection theorem is infeasible al
 | 2026-11-23 | D1 stdlib, D2 F1, D3 ℤ in one module, D4 lex with isolated properties, D5 termination required (route of A4), D6 root `RIGS`, branch `main` | addendum A2 |
 | 2026-11-24 | stdlib v2.3 vendored under `vendor/`, builds through `tools/agda` | this session (A5) |
 | 2026-11-24 | generators and cofactors as `Vec`; ℕᵏ as `Vec ℕ k`; generic layer over stdlib's ACR; padded accessibility for evaluation (SPEC 13) | proposed by me, approved by you the same day |
+| 2026-11-24 | M1 refinements, SPEC 13 items 8 to 11: integral-domain coefficients, `Term` as a data type, `RIGS.Solver` from M1 with literal overloading, `Properties` moved to M2 | mine; none weakens a statement |
 
 ## Open questions for you
 

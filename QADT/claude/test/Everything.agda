@@ -7,4 +7,5 @@ import Test.AFEval
 import Test.AFEvalCheck
 import Test.Instances
 import Test.PolyCompute
+import Test.Certificates
 import Test.NatCoefficients
