@@ -42,7 +42,7 @@ Test modules (library `RIGS-test`):
 ## A4 first task: the Dickson seed files
 
 1. `seed/Dickson.agda` type-checks: `--safe --without-K`, no warnings, 0.2 s, checked freshly from a copy without interface files.
-2. `seed/DicksonWF.agda` type-checks unchanged in the same way (0.1 s). No repair was needed. Its header still says "NOT TYPE-CHECKED", which is out of date. I left the seed files as they are.
+2. `seed/DicksonWF.agda` type-checks unchanged in the same way (0.1 s). No repair was needed. Its header said "NOT TYPE-CHECKED"; with your permission it now records the check, and the code is unchanged.
 3. **Port:**
    - `RIGS.WellFounded.AlmostFull` and `RIGS.WellFounded.FromAF` are written over stdlib (ℕ, `_≤_`, `_⊎_`, `Σ`, `Acc`/`WellFounded`, `Star`) under `--safe --cubical-compatible`, with attribution in the headers. The proofs are the seed's.
    - Changes: universe levels are generalised; ℕᵏ is `Vec ℕ k` with `Pointwise _≤_`, the representation the monomials will use; the conclusions are stated as `WellFounded T`.
@@ -71,15 +71,15 @@ So forcing a proof that passes through the intersection theorem is infeasible al
 |---|---|---|
 | 2026-11-23 | D1 stdlib, D2 F1, D3 ℤ in one module, D4 lex with isolated properties, D5 termination required (route of A4), D6 root `RIGS`, branch `main` | addendum A2 |
 | 2026-11-24 | stdlib v2.3 vendored under `vendor/`, builds through `tools/agda` | this session (A5) |
-| 2026-11-24 | generators and cofactors as `Vec`; ℕᵏ as `Vec ℕ k`; generic layer over stdlib's ACR; padded accessibility for evaluation | SPEC 13, proposed |
+| 2026-11-24 | generators and cofactors as `Vec`; ℕᵏ as `Vec ℕ k`; generic layer over stdlib's ACR; padded accessibility for evaluation (SPEC 13) | proposed by me, approved by you the same day |
 
 ## Open questions for you
 
-1. **Old files in `claude/`.** The PaperExample4 package left these files here: `HANDOFF.md`, `NOTES.md`, `gb.py`, `gen_paper4.py`, `rigcheck.py`, `pairs*.md`, `singular_check.sing`, `PE4Test.agda`, `PE4Test.agdai`, `__pycache__/`, `fable-2026-11-23.md`. I have not touched or committed them.
-   - A3 wants an export to be a copy of the folder, so they should eventually move elsewhere, for example to a sibling folder. That is your call.
-   - Side effect: now that `RIGS.agda-lib` sits in `claude/`, Agda will treat `PE4Test.agda` as part of this library. It can no longer be checked as module `QADT.claude.PE4Test` from the repository root.
-2. **SPEC 13, items 1 to 4**, are design changes I recommend; none weakens a statement. Item 4 replaces the fuel fallback of A4 with padding. Tell me if you want any of them reverted.
-3. I committed the brief, the addendum and the two seed files with the M0 work, so that the history of `claude/` is self-contained. If you would rather keep them out of git, I will remove them from the index.
+None at present. Resolved on 24 November 2026:
+
+- The PaperExample4 files were moved out of `claude/` by you.
+- SPEC 13, items 1 to 7, are approved.
+- The brief, the addendum and the seed files stay in git.
 
 ## How to build and test
 

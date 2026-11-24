@@ -10,8 +10,10 @@
 -- its final theorem `dickson`) by Lemma wf_from_af of Vytiniotis,
 -- Coquand and Wahlstedt, "Stop when you are almost-full", Section 3.1.
 --
--- STATUS: NOT TYPE-CHECKED.  Written without access to an Agda binary.
--- Expects Dickson.agda (module Dickson) next to this file.
+-- STATUS: type-checks unchanged with Agda 2.8.0.2 (--safe --without-K,
+-- no warnings; checked 24 November 2026).  It was written without
+-- access to an Agda binary.  Expects Dickson.agda (module Dickson) next
+-- to this file.  The library's version is RIGS.WellFounded.FromAF.
 ------------------------------------------------------------------------
 
 module DicksonWF where

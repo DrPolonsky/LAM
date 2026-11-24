@@ -5,3 +5,4 @@ vendor/
 __pycache__/
 # Scratch benchmarks written by tools/bench_af.sh
 test/Bench/
+.DS_Store
