@@ -9,3 +9,8 @@ import Test.Instances
 import Test.PolyCompute
 import Test.Certificates
 import Test.NatCoefficients
+import Test.Oracle.Case
+import Test.Oracle.Acceptance
+import Test.Oracle.Random
+import Test.Division
+import Test.DivisionRandom

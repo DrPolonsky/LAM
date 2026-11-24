@@ -35,6 +35,9 @@ record MonomialOrder (n : ℕ) : Set₁ where
   _≤_ : Rel (Mon n) 0ℓ
   m ≤ m′ = m < m′ ⊎ m ≡ m′
 
+  <⇒≢ : ∀ {m m′} → m < m′ → m ≢ m′
+  <⇒≢ m<m′ m≡m′ = irrefl m≡m′ m<m′
+
   ·-monoʳ : ∀ k {m m′} → m < m′ → k ·ₘ m < k ·ₘ m′
   ·-monoʳ k {m} {m′} m<m′ =
     subst₂′ (·ₘ-comm m k) (·ₘ-comm m′ k) (·-monoˡ k m<m′)

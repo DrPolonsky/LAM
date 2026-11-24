@@ -1,11 +1,10 @@
 {-# OPTIONS --safe --cubical-compatible #-}
 
 ------------------------------------------------------------------------
--- The integers as coefficients (SPEC 3.1).
---
--- The Euclidean facts the Gröbner theory uses (gcd, Bézout, exact
--- division; SPEC 3.2) will be added here when M2 needs them, so that
--- ℤ is used through this module only.
+-- The integers as coefficients (SPEC 3.1), and the Euclidean facts the
+-- Gröbner theory uses (SPEC 3.2, D3), so that ℤ is used through this
+-- module only.  Divisibility (M2) is stdlib's signed divisibility, whose
+-- proofs carry the exact quotient.  gcd and Bézout follow in M3.
 ------------------------------------------------------------------------
 
 module RIGS.Coefficient.Integer where
@@ -16,6 +15,10 @@ open import Data.Integer.Properties
 open import Relation.Binary.PropositionalEquality using (refl)
 
 open import RIGS.Coefficient using (Coefficients)
+
+-- divisibility: k ∣ z is a record with the quotient q and z ≡ q * k
+open import Data.Integer.Divisibility.Signed public
+  using (_∣_; divides; quotient; _∣?_)
 
 ℤ-coefficients : Coefficients
 ℤ-coefficients = record

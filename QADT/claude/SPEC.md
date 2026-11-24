@@ -2,7 +2,7 @@
 
 This document fixes what WP1 will formalise: the definitions, the theorem statements and the module plan. It implements `WP1-ring-solver.md` (the brief) and `WP1-addendum.md` (the addendum, which wins where the two differ). Signatures are in Agda notation and are binding up to naming and the placement of implicit arguments. Section 13 records every place where this document departs from the brief, and every later change to a statement goes there too, with a date.
 
-Version 2, 24 November 2026 (M1). Version 1 was the M0 kickoff; the changes made in M1 are items 8 to 11 of section 13.
+Version 3, 24 November 2026 (M2). Version 1 was the M0 kickoff; the changes since are items 8 to 12 of section 13.
 
 ## 1. Library and build
 
@@ -261,30 +261,36 @@ sound   : p ∈⟨ E ⟩ → (∀ i → ⟦ lookup E i ⟧ ρ ≈ 0#) → ⟦ p 
 
 ## 8. Strong top-reduction and division (4.2): `RIGS.Reduction`
 
-Strong divisibility of terms:
+Strong divisibility of terms, with stdlib's signed divisibility on ℤ, which carries the exact quotient:
 
 ```agda
-_∣ₜ_ : Rel (Term n) 0ℓ
-(c , m) ∣ₜ (c′ , m′) = c ∣ c′ × m ∣ₘ m′
+_∣ₜ_ : Term n → Term n → Set
+(a x^ μ) ∣ₜ (c x^ m) = a ∣ c × μ ∣ₘ m
 _∣ₜ?_ : Decidable _∣ₜ_
 ```
 
 A top-reduction step by `g` replaces `f` with `f -ₚ (quot (lc f) (lc g) , lm f /ₘ lm g) · g`, where `lt g ∣ₜ lt f`. Division top-reduces until no `lt (G[k])` strongly divides the leading term. It terminates by recursion on `wf` of the order applied to `lm f`, padded for evaluation (section 11).
 
 ```agda
-record Division (G : Vec (Poly n) s) (p : Poly n) : Set where
+sumSteps : Vec (Poly n) s → List (Term n × Fin s) → Poly n      -- Σ t ·ₚ G[k]
+
+record DivisionBelow (G : Vec (Poly n) s) (p : Poly n) (b : Mon n) : Set where
   field
     steps       : List (Term n × Fin s)                  -- the reductions performed, as data
     remainder   : Poly n
-    equation    : p ≡ Σ[ (t , k) ∈ steps ] t · lookup G k +ₚ remainder
-    bounded     : All (λ (t , k) → lm (t · lookup G k) ≤ lm p) steps
-    irreducible : remainder ≡ 0ₚ ⊎ (∀ k → ¬ (lt (lookup G k) ∣ₜ lt remainder))
+    equation    : p ≡ sumSteps G steps +ₚ remainder
+    bounded     : All (λ (t , k) → lm (t ·ₚ lookup G k) ≤ b) steps
+    irreducible : remainder ≡ 0ₚ ⊎ (NonZero remainder × (∀ k → ¬ (lt (lookup G k) ∣ₜ lt remainder)))
 
-divide : (G : Vec (Poly n) s) → All NonZero G → (p : Poly n) → Division G p
+Division G p = DivisionBelow G p (lm p)
 
--- cofactors lift through a division
+divide : (G : Vec (Poly n) s) (p : Poly n) → Division G p        -- M2, done
+
+-- cofactors lift through a division (M3)
 lift : Division G p → (∀ k → lookup G k ∈⟨ E ⟩) → (p -ₚ remainder) ∈⟨ E ⟩
 ```
+
+`divide` needs no hypothesis that the elements of `G` are non-zero. The zero polynomial has leading term `0 x^ 1ₘ`, and 0 strongly divides only terms with coefficient 0, so a zero element is never chosen. This is a strengthening of version 1, which assumed `All NonZero G`.
 
 Remainders are not canonical: with G = {2x}, both 3x and x are irreducible and congruent. Nothing here promises a canonical remainder.
 
@@ -429,6 +435,7 @@ Measured in M0 (`test/Test/AFEval.agda`, STATUS.md). Forcing an accessibility pr
 9. **`Term` is a data type** `c x^ m` (M1). With a pair, a rebuilt pattern `(c , m) ∷ xs` in a recursive call is not visible to the termination checker as the original argument.
 10. **`RIGS.Solver` exists from M1**, with the parts available so far. It exports literal overloading for expressions over ℤ: the instances `Number (Expr n)`, `Negative (Expr n)` and `Number ℕ`, together with `fromNat`, `fromNeg` and `tt`, since Agda overloads literals only when `fromNat` is in scope.
 11. **`RIGS.Polynomial.Properties` moves to M2** (M1). M1's statements need only the semantic lemmas of section 6. The coefficient-level laws of 5.2 are first used by the division equation of section 8.
+12. **Division** (M2). It is stated with an explicit bound (`DivisionBelow`), and it does not require non-zero generators, which strengthens version 1. `lift` and the linearity lemmas of `comb` move to M3, where membership from a strong basis first needs them.
 
 No theorem statement of the brief has been weakened.
 
@@ -446,8 +453,8 @@ No theorem statement of the brief has been weakened.
 | `RIGS.Polynomial.Sum` | sums over merges (5.1) | M1, done |
 | `RIGS.Polynomial.Expr`, `RIGS.Polynomial.Eval` | 6.1 | M1, done |
 | `RIGS.Ideal` | 7, except the linearity lemmas `comb-+`, `comb-·` (M2) | M1, done |
-| `RIGS.Polynomial.Properties` | 5.2 | M2 |
-| `RIGS.Reduction` | 8 | M2 |
+| `RIGS.Polynomial.Properties` | 5.2: `poly-ext`, `coeff-⊕`, the group laws (M2, done); the term action and `_*ₚ_` laws (M3) | M2, M3 |
+| `RIGS.Reduction` | 8: `divide` (M2, done); `lift` (M3) | M2, M3 |
 | `RIGS.StrongBasis.Base` | 9.1 | M2/M3 |
 | `RIGS.StrongBasis.Criterion` | Theorem C | M3 |
 | `RIGS.StrongBasis.Check` | 9.3 | M3 |
