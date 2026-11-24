@@ -17,6 +17,9 @@ import RIGS.Polynomial.Eval
 import RIGS.Polynomial.Properties
 import RIGS.Ideal
 import RIGS.Reduction
+import RIGS.StrongBasis.Base
+import RIGS.StrongBasis.Steps
+import RIGS.StrongBasis.Criterion
 import RIGS.Solver
 import RIGS.WellFounded.AlmostFull
 import RIGS.WellFounded.FromAF

@@ -5,6 +5,7 @@ module Everything where
 
 import Test.AFEval
 import Test.AFEvalCheck
+import Test.Arithmetic
 import Test.Instances
 import Test.PolyCompute
 import Test.Certificates
