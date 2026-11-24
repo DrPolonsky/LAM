@@ -16,3 +16,5 @@ import Test.Oracle.Random
 import Test.Division
 import Test.DivisionRandom
 import Test.Refutation
+import Test.Decide
+import Test.DecideRandom

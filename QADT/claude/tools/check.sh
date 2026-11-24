@@ -10,7 +10,10 @@ AGDA="$ROOT/tools/agda"
 t() { python3 -c 'import time; print(time.time())'; }
 el() { python3 -c "print(round($(t) - $1, 1), 's')"; }
 
-echo "== library";  s=$(t); (cd "$ROOT"      && "$AGDA" src/RIGS/Everything.agda > /dev/null); el $s
+# run Agda quietly, but show its output if it fails
+quiet() { out=$("$@" 2>&1) || { echo "$out" | grep -v '^ *Checking'; exit 1; }; }
+
+echo "== library";  s=$(t); (cd "$ROOT"      && quiet "$AGDA" src/RIGS/Everything.agda); el $s
 
 echo "== flags"
 # --safe rejects postulates, TERMINATING, NON_TERMINATING,
@@ -20,5 +23,5 @@ missing=$(grep -rL 'OPTIONS --safe --cubical-compatible' "$ROOT/src" "$ROOT/test
 if [ -n "$missing" ]; then echo "missing --safe --cubical-compatible:"; echo "$missing"; exit 1; fi
 echo ok
 
-echo "== tests";    s=$(t); (cd "$ROOT/test" && "$AGDA" Everything.agda > /dev/null); el $s
+echo "== tests";    s=$(t); (cd "$ROOT/test" && quiet "$AGDA" Everything.agda); el $s
 echo "== oracle";   s=$(t); python3 -I "$ROOT/tools/sgb_ref.py" | tail -2; el $s

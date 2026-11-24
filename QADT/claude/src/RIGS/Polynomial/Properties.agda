@@ -35,7 +35,7 @@ open import RIGS.Polynomial.Base K ord
 import RIGS.Polynomial.Sum
 open Coefficients K
   using (_+_; _*_; -_; 0#; 1#; +-identityˡ; +-identityʳ; +-comm; +-assoc; +-isCommutativeMonoid;
-         *-assoc; zeroˡ; zeroʳ; distribˡ; distribʳ)
+         *-assoc; *-identityˡ; zeroˡ; zeroʳ; distribˡ; distribʳ)
 
 private
   variable
@@ -332,6 +332,15 @@ _*ₜ_ : Term n → Term n → Term n
   act (c x^ α) (coeff (terms p)) m + act (d x^ α) (coeff (terms p)) m ≡⟨ sym (act-+ c d α (coeff (terms p)) m) ⟩
   act ((c + d) x^ α) (coeff (terms p)) m                  ≡⟨ sym (coeff-⊙ ((c + d) x^ α) (terms p) m) ⟩
   coeff (((c + d) x^ α) ⊙ terms p) m                      ∎
+  where open ≡-Reasoning
+
+·ₚ-identity : ∀ (p : Poly n) → (1# x^ 1ₘ) ·ₚ p ≡ p
+·ₚ-identity p = poly-ext λ m → begin
+  coeff ((1# x^ 1ₘ) ⊙ terms p) m         ≡⟨ coeff-⊙ (1# x^ 1ₘ) (terms p) m ⟩
+  act (1# x^ 1ₘ) (coeff (terms p)) m     ≡⟨ act-yes 1# 1ₘ (coeff (terms p)) (1ₘ-∣ m) ⟩
+  1# * coeff (terms p) (m /ₘ 1ₘ)         ≡⟨ *-identityˡ _ ⟩
+  coeff (terms p) (m /ₘ 1ₘ)              ≡⟨ cong (coeff (terms p)) (/ₘ-1ₘ m) ⟩
+  coeff (terms p) m                      ∎
   where open ≡-Reasoning
 
 ·ₚ-zeroˡ : ∀ (α : Mon n) p → (0# x^ α) ·ₚ p ≡ 0ₚ

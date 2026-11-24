@@ -2,7 +2,7 @@
 
 This document fixes what WP1 will formalise: the definitions, the theorem statements and the module plan. It implements `WP1-ring-solver.md` (the brief) and `WP1-addendum.md` (the addendum, which wins where the two differ). Signatures are in Agda notation and are binding up to naming and the placement of implicit arguments. Section 13 records every place where this document departs from the brief, and every later change to a statement goes there too, with a date.
 
-Version 4, 24 November 2026 (M3). Version 1 was the M0 kickoff; the changes since are items 8 to 16 of section 13.
+Version 5, 24 November 2026 (M4). Version 1 was the M0 kickoff; the changes since are items 8 to 19 of section 13.
 
 ## 1. Library and build
 
@@ -359,26 +359,35 @@ The check is sound, by Theorem C. It is not shown to be complete, i.e. that ever
 
 ## 10. The algorithm (4.4): `RIGS.StrongBasis.Buchberger`
 
-Elements carry their cofactor vectors over E as data: a basis element is a pair `(g , cs)` with `g ≡ comb cs E`.
+The module is parametrised by `E : Vec (Poly n) k`. Each element carries its cofactors over E as data, together with the equation:
 
 ```agda
-insert : (h : Poly n × Vec (Poly n) k) → List (Poly n × Vec (Poly n) k) → List (Poly n × Vec (Poly n) k)
-T1 : GClosed G → NonZero h → GClosed (insert h G)              -- one-pass lemma (4.4)
+record Elem : Set where field poly : Poly n ; cof : Vec (Poly n) k ; eq : poly ≡ comb cof E
+unitE  : Fin k → Elem                       -- E[j]
+gpolyE spolyE : Elem → Elem → Elem          -- poly (gpolyE a b) = gpoly (poly a) (poly b), likewise spoly
+remE   : (V : Vec Elem s) (a : Elem) → Division (map poly V) (poly a) → Elem   -- the remainder
+insert : Elem → List Elem → List Elem       -- the one-pass insert of 4.4
+T1     : GClosed G → NonZero h → GClosed (insert h G)                          -- M5
 
-record StrongBasis (E : Vec (Poly n) k) : Set where
+record StrongBasis : Set where
   field
     size      : ℕ
     basis     : Vec (Poly n) size
     cofactors : Vec (Vec (Poly n) k) size                  -- data (L1)
     equations : ∀ i → lookup basis i ≡ comb (lookup cofactors i) E
-    embed     : ∀ j → lookup E j ≡ 0ₚ ⊎ Σ[ i ∈ Fin size ] lookup basis i ≡ lookup E j
+    embed     : Embedding E basis
     strong    : IsStrongBasis basis
 
-basisFuel   : ℕ → (E : Vec (Poly n) k) → Maybe (StrongBasis E)   -- M4: correct by construction
-strongBasis : (E : Vec (Poly n) k) → StrongBasis E                -- M5: total, no fuel
+basisFuel   : ℕ → Maybe StrongBasis          -- M4, done
+decide      : StrongBasis → (p : Poly n) → Dec (p ∈⟨ E ⟩)                     -- M4, done
+strongBasis : StrongBasis                     -- M5: total, no fuel
 ```
 
-The loop re-examines all pairs in every round, as in 4.4. On exit, (S) holds because it is the exit test, (Gc) holds by T1, and Theorem C gives `strong`.
+The cofactors of a new element are built as a list of steps over E, by scaling, negating and concatenating the parents' steps (`expand`). They are then normalised with `cofs`. The equation follows from the step-list algebra alone (`sumSteps-scale`, `sumSteps-neg`, `sumSteps-++`, `lift-sum`).
+
+The loop re-examines all ordered pairs i ≢ j in every round and adds the remainder of the first S-polynomial that does not divide to 0. On exit, (S) holds because it is the exit test. G-closedness, the non-zero elements and the embedding of E are checked by their decision procedures (`finish`). They hold by construction (T1); until M5 proves it, `basisFuel` returns `nothing` if one fails, which never happens on the tests.
+
+`decide` uses ⟨E⟩ = ⟨basis⟩. Membership in ⟨basis⟩ comes from `memberG?`. ⟨basis⟩ ⊆ ⟨E⟩ by the cofactors (`∈-trans`), and ⟨E⟩ ⊆ ⟨basis⟩ by the embedding (`transfer`).
 
 ## 11. Termination (4.5, A4)
 
@@ -453,6 +462,9 @@ Measured in M0 (`test/Test/AFEval.agda`, STATUS.md). Forcing an accessibility pr
 14. **Theorem C in two parts** (M3). `theoremC′` proves the strong property from (S) and `GCondition`: every G-polynomial is one step of height ≤ τ plus steps below τ. `gcondition` derives `GCondition` from (S) and (Gc), following the gcd computation of brief 4.3. `theoremC` composes the two and has exactly the brief's statement, `AllNonZero G → SCondition G → GClosed G → IsStrongBasis G`.
 15. **Membership from a strong basis** (M3). `memberG?` decides `p ∈⟨ G ⟩`, giving cofactors over G or a refutation. Over the generators E, a *refutation* transfers from G along an `Embedding E G` (every element of E is zero or an element of G); this is the M3 demonstration. A *certificate* over E from one over G needs `lift`, which needs the term action to commute with multiplication (`*-·ˡ`); both are scheduled for M4, where cofactor tracking needs them anyway. SPEC 9.3's `checkGc`, `checkS`, `check` and `memberGB` are realised as `gclosed?`, `s?`, `basis-ok?` with `certify-basis`, and `memberG?`.
 16. **Arithmetic names** (M3). `quot` is `exquo` (divisor first); `gcd≡0` is replaced by `gcd≢0`, the form used; `bezout-unit` is added.
+17. **Exit checks** (M4). `basisFuel` checks G-closedness, the non-zero elements and the embedding of E at exit, rather than carrying proofs of them through the loop. What it returns is certified; only `nothing` can result from a failed check. T1 and the invariants of M5 make these checks provably succeed, as `strongBasis` needs.
+18. **`lift` without `*-·ˡ`** (M4). Cofactors are composed as step lists (`RIGS.StrongBasis.Lift`: `liftSteps`, `lift-sum`, `∈-trans`). So the law (t·p)·q = t·(p·q) for `_*ₚ_` is not needed, and is dropped from the plan.
+19. **Pair selection** (M4). The algorithm takes the first failing ordered pair in index order, where the oracle takes the smallest lcm first. Bases therefore differ from the oracle's; for the table the sizes are (3, 8, 3, 6, 7, 5, 4, 9) against the oracle's (3, 5, 3, 6, 7, 7, 4, 11). Both are certified strong bases.
 
 No theorem statement of the brief has been weakened.
 
@@ -470,16 +482,16 @@ No theorem statement of the brief has been weakened.
 | `RIGS.Polynomial.Sum` | sums over merges (5.1) | M1, done |
 | `RIGS.Polynomial.Expr`, `RIGS.Polynomial.Eval` | 6.1 | M1, done |
 | `RIGS.Ideal` | 7, except the linearity lemmas `comb-+`, `comb-·` (M2) | M1, done |
-| `RIGS.Polynomial.Properties` | 5.2: `poly-ext`, `coeff-⊕`, the group laws (M2, done); the term-action laws, `*ₚ-+ˡ`, `termₚ-*` (M3, done); `*-·ˡ` (M4) | M2 to M4 |
-| `RIGS.Reduction` | 8: `divide` (M2, done); `lift` (M4) | M2, M4 |
+| `RIGS.Polynomial.Properties` | 5.2: `poly-ext`, `coeff-⊕`, the group laws (M2); the term-action laws, `*ₚ-+ˡ`, `termₚ-*` (M3); `·ₚ-identity` (M4) | done |
+| `RIGS.Reduction` | 8: `divide` (M2, done) | M2, done |
+| `RIGS.StrongBasis.Lift` | `liftSteps`, `lift-sum`, `∈-trans` (the role of `lift`) | M4, done |
 | `RIGS.StrongBasis.Base` | 9.1 | M3, done |
 | `RIGS.StrongBasis.Steps` | sums of steps below a bound, leading terms, splitting, `clean` | M3, done |
 | `RIGS.StrongBasis.Criterion` | `theoremC′` | M3, done |
 | `RIGS.StrongBasis.GPoly` | `gcondition`, `theoremC` | M3, done |
 | `RIGS.StrongBasis.Check` | 9.3 | M3, done |
-| `RIGS.StrongBasis.Buchberger` | `insert`, T1, `basisFuel` | M4 |
+| `RIGS.StrongBasis.Buchberger` | elements with cofactors, `insert`, `basisFuel`, `decide` (M4, done); T1, total `strongBasis` (M5) | M4, M5 |
 | `RIGS.StrongBasis.Termination` | T2 to T5, the instance of `dickson-wf-fast` | M5 |
-| `RIGS.StrongBasis.Buchberger` (cont.) | total `strongBasis` | M5 |
 | `RIGS.Solver` | brief section 5: certificate checker, `combine`, `sound`, `soundₑ` (M1, done); `_∈?⟨_⟩`, `strongBasis`, the `List` wrappers | M1 to M6 |
 | `RIGS.Examples.GaussianIntegers`, `RIGS.Examples.ZSqrtMinus5` | README examples | M6 |
 | `RIGS.Everything` | all modules | always |

@@ -2,9 +2,11 @@
 
 ------------------------------------------------------------------------
 -- The interface (brief section 5), for integer coefficients and the
--- lexicographic order.  So far (M1): normal forms, expressions, the
--- certificate checker, and soundness in every commutative ring.  The
--- decision procedure _∈?⟨_⟩ and strongBasis follow in M3 to M5.
+-- lexicographic order.  So far: normal forms, expressions, the
+-- certificate checker, soundness in every commutative ring (M1); strong
+-- bases with cofactors by the algorithm of brief 4.4, bounded by fuel,
+-- and the decision of membership from them (M4).  The total versions
+-- follow in M5.
 ------------------------------------------------------------------------
 
 module RIGS.Solver where
@@ -30,6 +32,7 @@ import RIGS.Polynomial.Base
 import RIGS.Polynomial.Eval
 import RIGS.Polynomial.Expr
 import RIGS.Ideal
+import RIGS.StrongBasis.Buchberger
 
 open RIGS.Polynomial.Base ℤ-coefficients (lex _) public
   using ( Poly; terms; Term; _x^_; coeffOf; monOf
@@ -38,6 +41,8 @@ open RIGS.Polynomial.Base ℤ-coefficients (lex _) public
 open RIGS.Polynomial.Expr ℤ-coefficients (lex _) public
 open RIGS.Ideal ℤ-coefficients (lex _) public
   using (comb; _∈⟨_⟩; certificate; cofactors; equation; check; certify)
+open RIGS.StrongBasis.Buchberger (lex _) public
+  using (StrongBasis; basisFuel; decide)
 
 -- integer literals for expressions; natural-number literals keep working
 instance

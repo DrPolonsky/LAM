@@ -150,3 +150,14 @@ lcm-∣ʳ (a ∷ μ) (b ∷ ν) = ℕ.m≤n⊔m a b ∷ lcm-∣ʳ μ ν
 lcm-least : {μ ν δ : Mon n} → μ ∣ₘ δ → ν ∣ₘ δ → lcmₘ μ ν ∣ₘ δ
 lcm-least []       []       = []
 lcm-least (p ∷ ps) (q ∷ qs) = ℕ.⊔-lub p q ∷ lcm-least ps qs
+
+------------------------------------------------------------------------
+-- The unit monomial
+
+1ₘ-∣ : (m : Mon n) → 1ₘ ∣ₘ m
+1ₘ-∣ []      = []
+1ₘ-∣ (a ∷ m) = ℕ.z≤n ∷ 1ₘ-∣ m
+
+/ₘ-1ₘ : (m : Mon n) → m /ₘ 1ₘ ≡ m
+/ₘ-1ₘ []      = refl
+/ₘ-1ₘ (a ∷ m) = cong (a ∷_) (/ₘ-1ₘ m)

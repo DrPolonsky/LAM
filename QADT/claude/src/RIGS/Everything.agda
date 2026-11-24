@@ -22,6 +22,8 @@ import RIGS.StrongBasis.Steps
 import RIGS.StrongBasis.Criterion
 import RIGS.StrongBasis.GPoly
 import RIGS.StrongBasis.Check
+import RIGS.StrongBasis.Lift
+import RIGS.StrongBasis.Buchberger
 import RIGS.Solver
 import RIGS.WellFounded.AlmostFull
 import RIGS.WellFounded.FromAF
