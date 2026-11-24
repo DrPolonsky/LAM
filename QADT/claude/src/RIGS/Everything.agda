@@ -20,6 +20,8 @@ import RIGS.Reduction
 import RIGS.StrongBasis.Base
 import RIGS.StrongBasis.Steps
 import RIGS.StrongBasis.Criterion
+import RIGS.StrongBasis.GPoly
+import RIGS.StrongBasis.Check
 import RIGS.Solver
 import RIGS.WellFounded.AlmostFull
 import RIGS.WellFounded.FromAF

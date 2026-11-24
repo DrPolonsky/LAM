@@ -11,7 +11,7 @@
 --
 --   divide G p : Division G p, with
 --     p ≡ Σ t·G[k] over the steps + remainder,
---     lm (t·G[k]) ≤ lm p for every step, and
+--     the height of every step ≤ lm p, and
 --     remainder = 0 or its leading term is divisible by no lt G[k].
 --
 -- Generators equal to zero are harmless: 0 strongly divides only terms
@@ -77,9 +77,12 @@ sumSteps : Vec (Poly n) s → Steps n s → Poly n
 sumSteps G []             = 0ₚ
 sumSteps G ((t , k) ∷ st) = t ·ₚ lookup G k +ₚ sumSteps G st
 
--- the polynomial added by one step
+-- the polynomial added by one step, and its height monomial(t) · lm G[k]
 stepPoly : Vec (Poly n) s → Term n × Fin s → Poly n
 stepPoly G (t , k) = t ·ₚ lookup G k
+
+hd : Vec (Poly n) s → Term n × Fin s → Mon n
+hd G (t , k) = monOf t ·ₘ lm (lookup G k)
 
 ------------------------------------------------------------------------
 -- The result of a division
@@ -90,7 +93,7 @@ record DivisionBelow (G : Vec (Poly n) s) (p : Poly n) (b : Mon n) : Set where
     steps       : Steps n s
     remainder   : Poly n
     equation    : p ≡ sumSteps G steps +ₚ remainder
-    bounded     : All (λ st → lm (stepPoly G st) ≤ b) steps
+    bounded     : All (λ st → hd G st ≤ b) steps
     irreducible : remainder ≡ 0ₚ
                 ⊎ (NonZero remainder × (∀ k → ¬ (lt (lookup G k) ∣ₜ lt remainder)))
 
@@ -111,26 +114,26 @@ private
   ≤-<-trans (inj₁ a<b)  b<c = inj₁ (O.<-trans a<b b<c)
   ≤-<-trans (inj₂ refl) b<c = inj₁ b<c
 
-  -- the quotient term times g has exactly the leading term c x^ m
-  step-terms : ∀ {a} {μ : Mon n} {gs c} {m : Mon n} {q} .(cg : Canon ⊤ᵇ (a x^ μ ∷ gs))
-             → .(c ≢ 0ℤ) → c ≡ q ℤ.* a → μ ∣ₘ m
-             → terms (q x^ (m /ₘ μ) ·ₚ mkPoly (a x^ μ ∷ gs) cg)
-             ≡ c x^ m ∷ scale q (m /ₘ μ) gs
-  step-terms {a = a} {μ} {gs} {c} {m} {q} cg c≢0 c≡qa μ∣m with q ≟ᶜ 0ℤ
-  ... | yes q≡0 = ⊥-elim-irr (c≢0 (trans c≡qa (trans (cong (ℤ._* a) q≡0) (ℤ.*-zeroˡ a))))
-  ... | no  _   = cong₂ _∷_ (cong₂ _x^_ (sym c≡qa) (trans (·ₘ-comm (m /ₘ μ) μ) (/ₘ-correct μ∣m)))
-                            refl
+-- the quotient term times g has exactly the leading term c x^ m
+step-terms : ∀ {a} {μ : Mon n} {gs c} {m : Mon n} {q} .(cg : Canon ⊤ᵇ (a x^ μ ∷ gs))
+           → .(c ≢ 0ℤ) → c ≡ q ℤ.* a → μ ∣ₘ m
+           → terms (q x^ (m /ₘ μ) ·ₚ mkPoly (a x^ μ ∷ gs) cg)
+           ≡ c x^ m ∷ scale q (m /ₘ μ) gs
+step-terms {a = a} {μ} {gs} {c} {m} {q} cg c≢0 c≡qa μ∣m with q ≟ᶜ 0ℤ
+... | yes q≡0 = ⊥-elim-irr (c≢0 (trans c≡qa (trans (cong (ℤ._* a) q≡0) (ℤ.*-zeroˡ a))))
+... | no  _   = cong₂ _∷_ (cong₂ _x^_ (sym c≡qa) (trans (·ₘ-comm (m /ₘ μ) μ) (/ₘ-correct μ∣m)))
+                          refl
 
-  -- subtracting a polynomial with the same leading term leaves only
-  -- monomials below it
-  cancel-canon : ∀ {c m} {fs hs : RawPoly n} → Canon ⊤ᵇ (c x^ m ∷ fs) → Canon ⊤ᵇ (c x^ m ∷ hs)
-               → Canon ⟨ m ⟩ ((c x^ m ∷ fs) ⊕ negate (c x^ m ∷ hs))
-  cancel-canon {c = c} {m} (cons _ _ cfs) (cons _ _ chs) with compare m m
-  ... | tri< m<m _ _ = contradiction m<m (O.irrefl refl)
-  ... | tri> _ _ m<m = contradiction m<m (O.irrefl refl)
-  ... | tri≈ _ _ _ with c ℤ.+ ℤ.- c ≟ᶜ 0ℤ
-  ...   | yes _      = ⊕-canon cfs (negate-canon chs)
-  ...   | no  c-c≢0  = contradiction (ℤ.+-inverseʳ c) c-c≢0
+-- subtracting a polynomial with the same leading term leaves only
+-- monomials below it
+cancel-canon : ∀ {c m} {fs hs : RawPoly n} → Canon ⊤ᵇ (c x^ m ∷ fs) → Canon ⊤ᵇ (c x^ m ∷ hs)
+             → Canon ⟨ m ⟩ ((c x^ m ∷ fs) ⊕ negate (c x^ m ∷ hs))
+cancel-canon {c = c} {m} (cons _ _ cfs) (cons _ _ chs) with compare m m
+... | tri< m<m _ _ = contradiction m<m (O.irrefl refl)
+... | tri> _ _ m<m = contradiction m<m (O.irrefl refl)
+... | tri≈ _ _ _ with c ℤ.+ ℤ.- c ≟ᶜ 0ℤ
+...   | yes _      = ⊕-canon cfs (negate-canon chs)
+...   | no  c-c≢0  = contradiction (ℤ.+-inverseʳ c) c-c≢0
 
 ------------------------------------------------------------------------
 -- Division
@@ -172,11 +175,9 @@ module _ (G : Vec (Poly n) s) where
       th≡h : stepPoly G (t , k) ≡ h
       th≡h = cong (t ·ₚ_) Gk≡g
 
-      bound-head : lm (stepPoly G (t , k)) ≤ m
-      bound-head = inj₂ (trans (cong lm th≡h) (lm-terms h h-terms))
-        where
-        lm-terms : ∀ (p : Poly n) {c m xs} → terms p ≡ c x^ m ∷ xs → lm p ≡ m
-        lm-terms (mkPoly _ _) refl = refl
+      bound-head : hd G (t , k) ≤ m
+      bound-head = inj₂ (trans (cong (λ x → (m /ₘ μ) ·ₘ lm x) Gk≡g)
+                               (trans (·ₘ-comm (m /ₘ μ) μ) (/ₘ-correct μ∣m)))
 
       eq : f ≡ sumSteps G ((t , k) ∷ DivisionBelow.steps rest) +ₚ DivisionBelow.remainder rest
       eq = begin

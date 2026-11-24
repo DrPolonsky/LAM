@@ -15,3 +15,4 @@ import Test.Oracle.Acceptance
 import Test.Oracle.Random
 import Test.Division
 import Test.DivisionRandom
+import Test.Refutation

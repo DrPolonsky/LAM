@@ -2,7 +2,7 @@
 
 This document fixes what WP1 will formalise: the definitions, the theorem statements and the module plan. It implements `WP1-ring-solver.md` (the brief) and `WP1-addendum.md` (the addendum, which wins where the two differ). Signatures are in Agda notation and are binding up to naming and the placement of implicit arguments. Section 13 records every place where this document departs from the brief, and every later change to a statement goes there too, with a date.
 
-Version 3, 24 November 2026 (M2). Version 1 was the M0 kickoff; the changes since are items 8 to 12 of section 13.
+Version 4, 24 November 2026 (M3). Version 1 was the M0 kickoff; the changes since are items 8 to 16 of section 13.
 
 ## 1. Library and build
 
@@ -61,23 +61,23 @@ _∣_   : Rel ℤ 0ℓ                    -- Data.Integer.Divisibility.Signed: k
 _∣?_  : Decidable _∣_
 ∣-refl, ∣-trans, ∣-*ˡ, ∣-+, ∣-neg                      -- closure facts as needed
 
-quot  : ℤ → ℤ → ℤ                   -- exact quotient, total (quot z 0 = 0)
-quot-correct : k ∣ z → quot z k * k ≡ z
+exquo : ℤ → ℤ → ℤ                   -- exquo k z = z / k, total (0 if k ∤ z)
+exquo-correct : k ∣ z → exquo k z * k ≡ z
 
-egcd  : ℤ → ℤ → ℤ × ℤ × ℤ           -- (d , u , v)
+egcd  : ℤ → ℤ → ℤ × ℤ × ℤ           -- (d , u , v), d = + (gcd of |a|, |b|)
 gcd   : ℤ → ℤ → ℤ                   -- gcd a b = proj₁ (egcd a b)
-bezout       : gcd a b ≡ u * a + v * b          -- where (_, u, v) = egcd a b
+bezout       : gcd a b ≡ bezout-u a b * a + bezout-v a b * b
 gcd∣ˡ        : gcd a b ∣ a
 gcd∣ʳ        : gcd a b ∣ b
 gcd-greatest : k ∣ a → k ∣ b → k ∣ gcd a b
-gcd-nonneg   : 0ℤ ≤ gcd a b
-gcd≡0        : gcd a b ≡ 0ℤ → a ≡ 0ℤ × b ≡ 0ℤ
+gcd≢0        : a ≢ 0ℤ → gcd a b ≢ 0ℤ
+bezout-unit  : gcd a b ≢ 0ℤ → u * (a / d) + v * (b / d) ≡ 1ℤ     -- M3, done
 
 ∣_∣ : ℤ → ℕ                          -- absolute value, used for the termination labels
 proper-divisor : 0 < d → e ℕ.∣ d → e ≢ d → e < d        -- on ℕ, for T5
 ```
 
-`egcd` is the extended Euclidean algorithm by well-founded recursion on `∣ b ∣`, padded for evaluation (section 11). stdlib's `Data.Nat.GCD.Bézout` is stated over ℕ with case-split identities, so the ℤ-valued version is proved here.
+`egcd` is the extended Euclidean algorithm on `∣ a ∣`, `∣ b ∣`. It uses well-founded recursion with stdlib's padded `<-wellFounded-fast`, and signs are adjusted afterwards. stdlib's `Data.Nat.GCD.Bézout` is stated over ℕ with case-split identities, so the ℤ-valued version is proved here. `∣_∣` and `proper-divisor` are still to come, in M5.
 
 ## 4. Monomials and the order (D4)
 
@@ -279,14 +279,14 @@ record DivisionBelow (G : Vec (Poly n) s) (p : Poly n) (b : Mon n) : Set where
     steps       : List (Term n × Fin s)                  -- the reductions performed, as data
     remainder   : Poly n
     equation    : p ≡ sumSteps G steps +ₚ remainder
-    bounded     : All (λ (t , k) → lm (t ·ₚ lookup G k) ≤ b) steps
+    bounded     : All (λ st → hd G st ≤ b) steps          -- hd G (t , k) = monOf t ·ₘ lm G[k]
     irreducible : remainder ≡ 0ₚ ⊎ (NonZero remainder × (∀ k → ¬ (lt (lookup G k) ∣ₜ lt remainder)))
 
 Division G p = DivisionBelow G p (lm p)
 
 divide : (G : Vec (Poly n) s) (p : Poly n) → Division G p        -- M2, done
 
--- cofactors lift through a division (M3)
+-- cofactors lift through a division (M4)
 lift : Division G p → (∀ k → lookup G k ∈⟨ E ⟩) → (p -ₚ remainder) ∈⟨ E ⟩
 ```
 
@@ -300,49 +300,62 @@ Remainders are not canonical: with G = {2x}, both 3x and x are irreducible and c
 
 ```agda
 IsStrongBasis : Vec (Poly n) s → Set
-IsStrongBasis G = All NonZero G
-                × (∀ f → f ∈⟨ G ⟩ → NonZero f → Σ[ k ∈ Fin s ] lt (lookup G k) ∣ₜ lt f)
+IsStrongBasis G = ∀ f → f ∈⟨ G ⟩ → NonZero f → Σ[ k ∈ Fin s ] lt (lookup G k) ∣ₜ lt f
+AllNonZero G    = ∀ k → NonZero (lookup G k)         -- a separate hypothesis of Theorem C
 
--- pair data for non-zero f, g with lt f = (a , μ), lt g = (b , ν), τ = lcmₘ μ ν, (d , u , v) = egcd a b
-spoly : Poly n → Poly n → Poly n      -- (quot b d , τ /ₘ μ) · f -ₚ (quot a d , τ /ₘ ν) · g
-gpoly : Poly n → Poly n → Poly n      -- (u , τ /ₘ μ) · f +ₚ (v , τ /ₘ ν) · g
-tpair : Poly n → Poly n → Term n      -- (gcd a b , τ)
+-- pair data for f, g with lt f = A x^ μ, lt g = B x^ ν, τ = lcmₘ μ ν, d = gcd A B = u A + v B
+spoly f g = (exquo d B x^ (τ /ₘ μ)) ·ₚ f -ₚ (exquo d A x^ (τ /ₘ ν)) ·ₚ g
+gpoly f g = (u x^ (τ /ₘ μ)) ·ₚ f +ₚ (v x^ (τ /ₘ ν)) ·ₚ g
+tpair f g = d x^ τ
 
-spoly-lm : NonZero f → NonZero g → spoly f g ≡ 0ₚ ⊎ lm (spoly f g) < lcmₘ (lm f) (lm g)
-gpoly-lt : NonZero f → NonZero g → lt (gpoly f g) ≡ tpair f g
+spoly-below : NonZero f → NonZero g → Canon ⟨ τ ⟩ (terms (spoly f g))      -- Check, done
+-- (gpoly-lt, lt (gpoly f g) ≡ tpair f g, is needed by the algorithm: M4)
 
-GClosed : Vec (Poly n) s → Set
 GClosed G = ∀ i j → Σ[ k ∈ Fin s ] lt (lookup G k) ∣ₜ tpair (lookup G i) (lookup G j)
 
--- standard representations, as data
-Rep : Vec (Poly n) s → Poly n → Mon n → Set
-Rep G f δ = Σ[ r ∈ List (Term n × Fin s) ]
-              f ≡ Σ[ (t , k) ∈ r ] t · lookup G k
-            × All (λ (t , k) → lm (t · lookup G k) < δ) r
+-- standard representations, as data; hd G (t , k) = monOf t ·ₘ lm G[k]
+record Rep (G : Vec (Poly n) s) (f : Poly n) (δ : Mon n) : Set where
+  field steps : Steps n s ; equation : f ≡ sumSteps G steps ; below : All (λ st → hd G st < δ) steps
 
-SCondition : Vec (Poly n) s → Set
-SCondition G = ∀ i j → i ≢ j → Rep G (spoly (lookup G i) (lookup G j)) (lcmₘ (lm (lookup G i)) (lm (lookup G j)))
+SCondition G = ∀ i j → i ≢ j → Rep G (spoly (lookup G i) (lookup G j)) (lcmₚ (lookup G i) (lookup G j))
 ```
 
-### 9.2 `RIGS.StrongBasis.Criterion`: Theorem C (4.3)
+`AllNonZero` is a separate hypothesis rather than a conjunct of `IsStrongBasis`. This changes nothing for the solver: `basis-ok?` checks it.
+
+### 9.2 Theorem C (4.3): `RIGS.StrongBasis.Criterion`, `RIGS.StrongBasis.GPoly`
 
 ```agda
-theoremC : All NonZero G → SCondition G → GClosed G → IsStrongBasis G
+record GRep (G) (i j : Fin s) : Set where       -- gpoly Gᵢ Gⱼ as one step at height ≤ τ plus steps below τ
+  field k t steps; equation : gpoly Gᵢ Gⱼ ≡ t ·ₚ G[k] +ₚ sumSteps G steps
+        top : hd G (t , k) ≤ τ ;  below : All (λ st → hd G st < τ) steps
+GCondition G = ∀ i j → i ≢ j → GRep G i j
+
+theoremC′  : AllNonZero G → SCondition G → GCondition G → IsStrongBasis G   -- Criterion, done
+gcondition : AllNonZero G → SCondition G → GClosed G → GCondition G         -- GPoly, done
+theoremC   : AllNonZero G → SCondition G → GClosed G → IsStrongBasis G      -- GPoly, done
 ```
 
-The proof follows the sketch of 4.3. It uses an induction on (δ, number of summands at δ), lexicographically, over representations of `f` given as term lists. Polynomial cofactors are first expanded into terms. Theorem C is never evaluated, because it is only used to refute, so its well-founded recursion needs no padding.
+`theoremC′` is proved by well-founded induction on the height δ and then by induction on the number of steps at height δ. Its key identity is
+
+    c₁ x^α₁ gᵢ + c₂ x^α₂ gⱼ = λ x^σ gpoly(gᵢ,gⱼ) + κ x^σ spoly(gᵢ,gⱼ),
+
+with σ = δ/τ, λ = c₁(A/d) + c₂(B/d) and κ = c₁v − c₂u. Two steps with the same generator are merged instead. `gcondition` writes gpoly as (d/e) x^(τ/ℓ) g_k plus u and v times two brackets; each bracket is zero or w x^(τ/τ′) spoly(·, g_k) with w = gcd/e = ±1. Theorem C is never evaluated, because it is only used to refute.
 
 ### 9.3 `RIGS.StrongBasis.Check`: checking a given list (M3)
 
 ```agda
-checkGc : (G : Vec (Poly n) s) → Dec (GClosed G)
-checkS  : (G : Vec (Poly n) s) → All NonZero G → Maybe (SCondition G)
-          -- each S-polynomial is divided by G; remainder 0ₚ yields Rep via `bounded` and spoly-lm
-check   : (G : Vec (Poly n) s) → Maybe (IsStrongBasis G)
-memberGB : IsStrongBasis G → (p : Poly n) → Dec (p ∈⟨ G ⟩)
+allNonZero? : Dec (AllNonZero G) ;  gclosed? : Dec (GClosed G)
+s?          : Dec (∀ i j → i ≢ j → remainder (divide G (spoly Gᵢ Gⱼ)) ≡ 0ₚ)
+scondition  : AllNonZero G → (that) → SCondition G             -- via spoly-below, divide-below
+basis-ok?   : Dec (AllNonZero G × GClosed G × (that))
+certify-basis : (G : Vec (Poly n) s) → {ok : True (basis-ok? G)} → IsStrongBasis G
+memberG?    : IsStrongBasis G → (p : Poly n) → Dec (p ∈⟨ G ⟩)
+Embedding E G = ∀ j → E[j] ≡ 0ₚ ⊎ Σ i. G[i] ≡ E[j] ;  embedding? : Dec (Embedding E G)
+transfer    : Embedding E G → p ∈⟨ E ⟩ → p ∈⟨ G ⟩
+refute      : Embedding E G → ¬ (p ∈⟨ G ⟩) → ¬ (p ∈⟨ E ⟩)
 ```
 
-Optional, not needed by the interface: completeness of `checkS`. In a strong basis every S-polynomial top-reduces to `0ₚ` whichever reducers are chosen, so `IsStrongBasis G → checkS G _ ≡ just _`.
+The check is sound, by Theorem C. It is not shown to be complete, i.e. that every strong basis passes it; that remains optional.
 
 ## 10. The algorithm (4.4): `RIGS.StrongBasis.Buchberger`
 
@@ -435,7 +448,11 @@ Measured in M0 (`test/Test/AFEval.agda`, STATUS.md). Forcing an accessibility pr
 9. **`Term` is a data type** `c x^ m` (M1). With a pair, a rebuilt pattern `(c , m) ∷ xs` in a recursive call is not visible to the termination checker as the original argument.
 10. **`RIGS.Solver` exists from M1**, with the parts available so far. It exports literal overloading for expressions over ℤ: the instances `Number (Expr n)`, `Negative (Expr n)` and `Number ℕ`, together with `fromNat`, `fromNeg` and `tt`, since Agda overloads literals only when `fromNat` is in scope.
 11. **`RIGS.Polynomial.Properties` moves to M2** (M1). M1's statements need only the semantic lemmas of section 6. The coefficient-level laws of 5.2 are first used by the division equation of section 8.
-12. **Division** (M2). It is stated with an explicit bound (`DivisionBelow`), and it does not require non-zero generators, which strengthens version 1. `lift` and the linearity lemmas of `comb` move to M3, where membership from a strong basis first needs them.
+12. **Division** (M2). It is stated with an explicit bound (`DivisionBelow`), and it does not require non-zero generators, which strengthens version 1. `lift` and the linearity lemmas of `comb` were first moved to M3, and are now in M4 (item 15).
+13. **Heights** (M3). Representations and division bound the *height* of a step, `hd G (t , k) = monOf t ·ₘ lm G[k]`, instead of `lm (t ·ₚ G[k])`. The two agree for non-zero steps, and the height needs no multiplication. Rep is `Σ steps. f ≡ sumSteps G steps × All (hd < δ)`.
+14. **Theorem C in two parts** (M3). `theoremC′` proves the strong property from (S) and `GCondition`: every G-polynomial is one step of height ≤ τ plus steps below τ. `gcondition` derives `GCondition` from (S) and (Gc), following the gcd computation of brief 4.3. `theoremC` composes the two and has exactly the brief's statement, `AllNonZero G → SCondition G → GClosed G → IsStrongBasis G`.
+15. **Membership from a strong basis** (M3). `memberG?` decides `p ∈⟨ G ⟩`, giving cofactors over G or a refutation. Over the generators E, a *refutation* transfers from G along an `Embedding E G` (every element of E is zero or an element of G); this is the M3 demonstration. A *certificate* over E from one over G needs `lift`, which needs the term action to commute with multiplication (`*-·ˡ`); both are scheduled for M4, where cofactor tracking needs them anyway. SPEC 9.3's `checkGc`, `checkS`, `check` and `memberGB` are realised as `gclosed?`, `s?`, `basis-ok?` with `certify-basis`, and `memberG?`.
+16. **Arithmetic names** (M3). `quot` is `exquo` (divisor first); `gcd≡0` is replaced by `gcd≢0`, the form used; `bezout-unit` is added.
 
 No theorem statement of the brief has been weakened.
 
@@ -453,11 +470,13 @@ No theorem statement of the brief has been weakened.
 | `RIGS.Polynomial.Sum` | sums over merges (5.1) | M1, done |
 | `RIGS.Polynomial.Expr`, `RIGS.Polynomial.Eval` | 6.1 | M1, done |
 | `RIGS.Ideal` | 7, except the linearity lemmas `comb-+`, `comb-·` (M2) | M1, done |
-| `RIGS.Polynomial.Properties` | 5.2: `poly-ext`, `coeff-⊕`, the group laws (M2, done); the term action and `_*ₚ_` laws (M3) | M2, M3 |
-| `RIGS.Reduction` | 8: `divide` (M2, done); `lift` (M3) | M2, M3 |
-| `RIGS.StrongBasis.Base` | 9.1 | M2/M3 |
-| `RIGS.StrongBasis.Criterion` | Theorem C | M3 |
-| `RIGS.StrongBasis.Check` | 9.3 | M3 |
+| `RIGS.Polynomial.Properties` | 5.2: `poly-ext`, `coeff-⊕`, the group laws (M2, done); the term-action laws, `*ₚ-+ˡ`, `termₚ-*` (M3, done); `*-·ˡ` (M4) | M2 to M4 |
+| `RIGS.Reduction` | 8: `divide` (M2, done); `lift` (M4) | M2, M4 |
+| `RIGS.StrongBasis.Base` | 9.1 | M3, done |
+| `RIGS.StrongBasis.Steps` | sums of steps below a bound, leading terms, splitting, `clean` | M3, done |
+| `RIGS.StrongBasis.Criterion` | `theoremC′` | M3, done |
+| `RIGS.StrongBasis.GPoly` | `gcondition`, `theoremC` | M3, done |
+| `RIGS.StrongBasis.Check` | 9.3 | M3, done |
 | `RIGS.StrongBasis.Buchberger` | `insert`, T1, `basisFuel` | M4 |
 | `RIGS.StrongBasis.Termination` | T2 to T5, the instance of `dickson-wf-fast` | M5 |
 | `RIGS.StrongBasis.Buchberger` (cont.) | total `strongBasis` | M5 |

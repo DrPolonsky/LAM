@@ -42,7 +42,7 @@ open import RIGS.Polynomial.Base ℤ-coefficients ord
 open import RIGS.Polynomial.Properties ℤ-coefficients ord
 open Ring ℤ.+-*-isCommutativeRing using (·ₚ-neg)
 open import RIGS.Ideal ℤ-coefficients ord using (_∈⟨_⟩; comb)
-open import RIGS.Reduction ord public using (_∣ₜ_; _∣ₜ?_; Steps; sumSteps; stepPoly)
+open import RIGS.Reduction ord public using (_∣ₜ_; _∣ₜ?_; Steps; sumSteps; stepPoly; hd)
 
 private
   variable
@@ -50,9 +50,6 @@ private
 
 ------------------------------------------------------------------------
 -- Heights and representations
-
-hd : Vec (Poly n) s → Term n × Fin s → Mon n
-hd G (t , k) = monOf t ·ₘ lm (lookup G k)
 
 record Rep (G : Vec (Poly n) s) (f : Poly n) (δ : Mon n) : Set where
   constructor rep
@@ -153,26 +150,25 @@ module _ (G : Vec (Poly n) s) where
   hd-scale (c x^ β) ((d x^ α) , k) = ·ₘ-assoc β α (lm (lookup G k))
 
 -- cofactors as steps: c *ₚ G[k] is the sum of t ·ₚ G[k] over the terms t of c
-private
-  steps-of : ∀ {n s} → RawPoly n → Fin s → Steps n s
-  steps-of []       k = []
-  steps-of (t ∷ xs) k = (t , k) ∷ steps-of xs k
+steps-of : ∀ {n s} → RawPoly n → Fin s → Steps n s
+steps-of []       k = []
+steps-of (t ∷ xs) k = (t , k) ∷ steps-of xs k
 
-  steps-of-sum : ∀ (G : Vec (Poly n) s) xs .(cx : Canon ⊤ᵇ xs) k
-               → mkPoly xs cx *ₚ lookup G k ≡ sumSteps G (steps-of xs k)
-  steps-of-sum G xs cx k = ≡-poly (go xs)
-    where
-    go : ∀ xs → xs ⊛ terms (lookup G k) ≡ terms (sumSteps G (steps-of xs k))
-    go []       = refl
-    go (t ∷ xs) = cong (t ⊙ terms (lookup G k) ⊕_) (go xs)
+steps-of-sum : ∀ (G : Vec (Poly n) s) xs .(cx : Canon ⊤ᵇ xs) k
+             → mkPoly xs cx *ₚ lookup G k ≡ sumSteps G (steps-of xs k)
+steps-of-sum G xs cx k = ≡-poly (go xs)
+  where
+  go : ∀ xs → xs ⊛ terms (lookup G k) ≡ terms (sumSteps G (steps-of xs k))
+  go []       = refl
+  go (t ∷ xs) = cong (t ⊙ terms (lookup G k) ⊕_) (go xs)
 
-  shift : ∀ {n s} → Steps n s → Steps n (ℕ.suc s)
-  shift = List.map (λ st → (proj₁ st , suc (proj₂ st)))
-    where import Data.Nat.Base as ℕ
+shift : ∀ {n s} → Steps n s → Steps n (ℕ.suc s)
+shift = List.map (λ st → (proj₁ st , suc (proj₂ st)))
+  where import Data.Nat.Base as ℕ
 
-  sumSteps-shift : ∀ (g : Poly n) (G : Vec (Poly n) s) r → sumSteps (g ∷ G) (shift r) ≡ sumSteps G r
-  sumSteps-shift g G []            = refl
-  sumSteps-shift g G ((t , k) ∷ r) = cong (t ·ₚ lookup G k +ₚ_) (sumSteps-shift g G r)
+sumSteps-shift : ∀ (g : Poly n) (G : Vec (Poly n) s) r → sumSteps (g ∷ G) (shift r) ≡ sumSteps G r
+sumSteps-shift g G []            = refl
+sumSteps-shift g G ((t , k) ∷ r) = cong (t ·ₚ lookup G k +ₚ_) (sumSteps-shift g G r)
 
 expand : Vec (Poly n) s → Steps n s
 expand []       = []

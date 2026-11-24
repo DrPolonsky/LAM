@@ -433,6 +433,26 @@ module Ring (isRing : IsCommutativeRing _≡_ _+_ _*_ -_ 0# 1#) where
     coeff (negate ((c x^ α) ⊙ terms p)) m     ∎
     where open ≡-Reasoning
 
+  -ₚ-+ : (p q : Poly n) → -ₚ (p +ₚ q) ≡ -ₚ p +ₚ -ₚ q
+  -ₚ-+ p q = poly-ext λ m → begin
+    coeff (negate (terms p ⊕ terms q)) m                     ≡⟨ coeff-negate (terms p ⊕ terms q) m ⟩
+    - coeff (terms p ⊕ terms q) m                            ≡⟨ cong -_ (coeff-⊕ (terms p) (terms q) m) ⟩
+    - (coeff (terms p) m + coeff (terms q) m)                ≡⟨ sym (-‿+-comm _ _) ⟩
+    - coeff (terms p) m + - coeff (terms q) m                ≡⟨ sym (cong₂ _+_ (coeff-negate (terms p) m) (coeff-negate (terms q) m)) ⟩
+    coeff (negate (terms p)) m + coeff (negate (terms q)) m  ≡⟨ sym (coeff-⊕ (negate (terms p)) (negate (terms q)) m) ⟩
+    coeff (negate (terms p) ⊕ negate (terms q)) m            ∎
+    where open ≡-Reasoning
+
+  -- (h +ₚ r) -ₚ h ≡ r
+  +ₚ-cancelˡ : (h r : Poly n) → (h +ₚ r) -ₚ h ≡ r
+  +ₚ-cancelˡ h r = begin
+    (h +ₚ r) +ₚ -ₚ h   ≡⟨ cong (_+ₚ -ₚ h) (+ₚ-comm h r) ⟩
+    (r +ₚ h) +ₚ -ₚ h   ≡⟨ +ₚ-assoc r h (-ₚ h) ⟩
+    r +ₚ (h +ₚ -ₚ h)   ≡⟨ cong (r +ₚ_) (+ₚ-inverseʳ h) ⟩
+    r +ₚ 0ₚ            ≡⟨ +ₚ-identityʳ r ⟩
+    r                  ∎
+    where open ≡-Reasoning
+
   -- f ≡ h +ₚ (f -ₚ h)
   +ₚ-cancel : (f h : Poly n) → f ≡ h +ₚ (f -ₚ h)
   +ₚ-cancel f h = sym (begin
