@@ -1,0 +1,5 @@
+name: RIGS-test
+depend: RIGS standard-library-2.3
+include: .
+flags:
+  --warning=noUnsupportedIndexedMatch

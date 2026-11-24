@@ -1,0 +1,7 @@
+# Build products and vendored material (see tools/setup.sh, tools/agda)
+_build/
+vendor/
+*.agdai
+__pycache__/
+# Scratch benchmarks written by tools/bench_af.sh
+test/Bench/

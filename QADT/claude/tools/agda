@@ -1,0 +1,13 @@
+#!/bin/sh
+# Run Agda against the vendored standard library, with every build product
+# inside this folder.  Writes _build/libraries with absolute paths, since
+# Agda resolves relative paths in a libraries file against the working
+# directory.  Run it from the folder whose .agda-lib should apply: the
+# root for library modules, test/ for tests.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$ROOT/_build"
+printf '%s\n' \
+  "$ROOT/vendor/agda-stdlib-2.3/standard-library.agda-lib" \
+  "$ROOT/RIGS.agda-lib" \
+  "$ROOT/test/RIGS-test.agda-lib" > "$ROOT/_build/libraries"
+exec agda --library-file="$ROOT/_build/libraries" "$@"
