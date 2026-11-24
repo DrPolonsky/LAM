@@ -5,3 +5,6 @@ module Everything where
 
 import Test.AFEval
 import Test.AFEvalCheck
+import Test.Instances
+import Test.PolyCompute
+import Test.NatCoefficients

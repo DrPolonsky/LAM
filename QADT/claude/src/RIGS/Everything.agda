@@ -6,8 +6,13 @@ module RIGS.Everything where
 import RIGS.Coefficient
 import RIGS.Coefficient.Integer
 import RIGS.Coefficient.Natural
+import RIGS.Coefficient.Morphism
 import RIGS.Monomial
 import RIGS.Monomial.Order
 import RIGS.Monomial.Lex
+import RIGS.Polynomial.Base
+import RIGS.Polynomial.Sum
+import RIGS.Polynomial.Expr
+import RIGS.Polynomial.Eval
 import RIGS.WellFounded.AlmostFull
 import RIGS.WellFounded.FromAF
