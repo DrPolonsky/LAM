@@ -26,7 +26,7 @@ open import Function.Base using (_∘_)
 open import Level using (0ℓ)
 open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
 open import Relation.Binary.PropositionalEquality
-  using (_≡_; _≢_; refl; sym; trans; cong; cong₂; isEquivalence; module ≡-Reasoning)
+  using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst; isEquivalence; module ≡-Reasoning)
 open import Relation.Nullary.Decidable.Core using (Dec; yes; no; recompute)
 open import Relation.Nullary.Negation.Core using (¬_; contradiction)
 
@@ -299,6 +299,55 @@ coeff-⊙ : ∀ t (xs : RawPoly n) m → coeff (t ⊙ xs) m ≡ act t (coeff xs)
 coeff-⊙ (c x^ α) xs m with c ≟ᶜ 0#
 ... | yes refl = sym (act-0 α (coeff xs) m)
 ... | no  _    = coeff-scale c α xs m
+
+------------------------------------------------------------------------
+-- Leading terms from coefficients
+
+coeff-lm : (p : Poly n) → coeff (terms p) (lm p) ≡ lc p
+coeff-lm (mkPoly []            _ ) = refl
+coeff-lm (mkPoly (c x^ m ∷ xs) cx) = coeff-head (recompute (canon? ⊤ᵇ (c x^ m ∷ xs)) cx)
+
+-- above the leading monomial, every coefficient is zero
+coeff-gt : (p : Poly n) {k : Mon n} → lm p < k → coeff (terms p) k ≡ 0#
+coeff-gt (mkPoly []            _ ) _ = refl
+coeff-gt (mkPoly (c x^ m ∷ xs) cx) m<k with recompute (canon? ⊤ᵇ (c x^ m ∷ xs)) cx
+... | cons _ _ cxs = trans (coeff-tail (O.<⇒≢ m<k)) (coeff-above cxs (O.asym m<k))
+
+-- a non-zero coefficient with only zeros above it is the leading term
+lt-char : (p : Poly n) {c : C} {m : Mon n} → c ≢ 0# → coeff (terms p) m ≡ c
+        → (∀ {k} → m < k → coeff (terms p) k ≡ 0#) → lt p ≡ c x^ m
+lt-char (mkPoly [] _) c≢0 eq _ = contradiction (sym eq) c≢0
+lt-char p@(mkPoly (c′ x^ m′ ∷ xs) cx) {c} {m} c≢0 eq above
+  with recompute (canon? ⊤ᵇ (c′ x^ m′ ∷ xs)) cx
+... | cx′@(cons c′≢0 _ _) with compare m m′
+...   | tri< m<m′ _ _ = contradiction (trans (sym (coeff-head cx′)) (above m<m′)) c′≢0
+...   | tri> _ _ m′<m = contradiction (trans (sym eq) (coeff-gt p m′<m)) c≢0
+...   | tri≈ _ refl _ = cong (_x^ m) (trans (sym (coeff-head cx′)) eq)
+
+coeff-+ₚ : ∀ (p q : Poly n) m → coeff (terms (p +ₚ q)) m ≡ coeff (terms p) m + coeff (terms q) m
+coeff-+ₚ (mkPoly xs _) (mkPoly ys _) m = coeff-⊕ xs ys m
+
+coeff-·ₚ : ∀ (t : Term n) p m → coeff (terms (t ·ₚ p)) m ≡ act t (coeff (terms p)) m
+coeff-·ₚ t (mkPoly xs _) m = coeff-⊙ t xs m
+
+-- (c x^ α) · p has coefficient c · lc p at α · lm p, and nothing above
+coeff-·ₚ-top : ∀ c (α : Mon n) p → coeff (terms ((c x^ α) ·ₚ p)) (α ·ₘ lm p) ≡ c * lc p
+coeff-·ₚ-top c α p =
+  trans (coeff-·ₚ (c x^ α) p (α ·ₘ lm p))
+        (trans (act-hit c α (lm p) (coeff (terms p))) (cong (c *_) (coeff-lm p)))
+
+coeff-·ₚ-gt : ∀ c (α : Mon n) p {k} → α ·ₘ lm p < k → coeff (terms ((c x^ α) ·ₚ p)) k ≡ 0#
+coeff-·ₚ-gt c α p {k} αm<k = trans (coeff-·ₚ (c x^ α) p k) (go (α ∣ₘ? k))
+  where
+  go : Dec (α ∣ₘ k) → act (c x^ α) (coeff (terms p)) k ≡ 0#
+  go (no ¬α∣k) = act-no c α _ ¬α∣k
+  go (yes α∣k) = trans (act-yes c α _ α∣k) (trans (cong (c *_) (coeff-gt p above)) (zeroʳ c))
+    where
+    above : lm p < k /ₘ α
+    above with compare (lm p) (k /ₘ α)
+    ... | tri< m<k′ _ _ = m<k′
+    ... | tri≈ _ m≡k′ _ = contradiction (trans (cong (α ·ₘ_) m≡k′) (/ₘ-correct α∣k)) (O.<⇒≢ αm<k)
+    ... | tri> _ _ k′<m = contradiction (subst (_< α ·ₘ lm p) (/ₘ-correct α∣k) (O.·-monoʳ α k′<m)) (O.asym αm<k)
 
 ------------------------------------------------------------------------
 -- The term action on polynomials: a module over the monoid of terms

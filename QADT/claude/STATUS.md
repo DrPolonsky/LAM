@@ -1,19 +1,16 @@
 # STATUS
 
-Last updated 24 November 2026 (M4).
+Last updated 24 November 2026 (M5).
 
 ## Current milestone
 
-**M4 is complete** (24 November 2026): the algorithm of brief 4.4 with cofactor tracking, bounded by fuel. Every row of brief section 8 is decided inside Agda, with certificates over E for "in" and refutations for "out". Checkpoint 1 was passed earlier the same day.
+**M5 is complete** (24 November 2026), and this is **checkpoint 2**. The algorithm is total and proved to terminate: `strongBasis E` has no fuel, and it recurses on the well-foundedness of one S-addition, which T5 and Dickson's lemma give. The tests of M4 run unchanged without fuel, at the same speed.
 
-Next: **M5**:
-- T1 (the one-pass lemma) and T2 to T5;
-- the instance of `dickson-wf-fast`;
-- the total `strongBasis` and `_∈?⟨_⟩`, with no fuel.
+Next, after your review: **M6**, the interface module (`List` wrappers), README with the ℤ[√−5] example, the final report, and the phase-2 TODO.
 
 ## What is proved
 
-A theorem counts as proved when its module type-checks under `--safe --cubical-compatible` with no postulates and no holes. `tools/check.sh` verifies this for every module. Nothing is behind fuel.
+A theorem counts as proved when its module type-checks under `--safe --cubical-compatible` with no postulates and no holes. `tools/check.sh` verifies this for every module. Nothing is behind fuel, and nothing is only checked at run time.
 
 | Module | Proved |
 |---|---|
@@ -38,13 +35,18 @@ A theorem counts as proved when its module type-checks under `--safe --cubical-c
 | `RIGS.StrongBasis.Criterion` | **`theoremC′`**: AllNonZero, (S) and GCondition imply the strong property; with the pair identity `c₁gᵢ + c₂gⱼ = λσ·gpoly + κσ·spoly` |
 | `RIGS.StrongBasis.GPoly` | **`gcondition`**: (S) and (Gc) give G-representations; **`theoremC`**: `AllNonZero G → SCondition G → GClosed G → IsStrongBasis G`, the brief's Theorem C |
 | `RIGS.StrongBasis.Lift` | `lift-sum` (substituting representations over E into steps over G), `∈-trans` (⟨G⟩ ⊆ ⟨E⟩ when G has cofactors over E) |
-| `RIGS.StrongBasis.Buchberger` | elements carrying cofactors over E with their equations: `unitE`, `lin`, `gpolyE`, `spolyE`, `remE`, all correct by construction; `insert` (4.4); `basisFuel : ℕ → Maybe (StrongBasis E)`, whose result is certified (cofactor equations, embedding of E, strong property by Theorem C); `decide : StrongBasis E → (p : Poly n) → Dec (p ∈⟨ E ⟩)`. *Behind fuel*: `basisFuel`. *Checked, not yet proved*: G-closedness, non-zero elements and the embedding of E at exit (SPEC 13, item 17) |
+| `RIGS.StrongBasis.Buchberger` | elements carrying cofactors over E with their equations: `unitE`, `lin`, `gpolyE`, `spolyE`, `remE`, all correct by construction; `insert` (4.4); **`T1`**: `insert` keeps a list G-closed (from `one-pass`, `insert-kind`, `pass-hit`), and `insert-nonzero`, `insert-embeds`; **`strongBasis : StrongBasis E`**, total, with no fuel, recursing on `wf`, its result certified (cofactor equations, embedding of E, strong property by Theorem C); `decide : StrongBasis E → (p : Poly n) → Dec (p ∈⟨ E ⟩)`; **`_∈?⟨_⟩ : (p : Poly n) (E : Vec (Poly n) k) → Dec (p ∈⟨ E ⟩)`** |
+| `RIGS.StrongBasis.Closed` (M5) | G-closedness of lists (`Div`, `Closed`); **`gpoly-lt`**: `lt (gpoly f g) ≡ tpair f g` when gcd (lc f) (lc g) ≠ 0; the gcd·lcm term algebra (`tpairₜ-comm`, `tpairₜ-left`, `tpairₜ-3`, `tpairₜ-4`); **`one-pass`**, the combinatorial core of T1 |
+| `RIGS.StrongBasis.Termination` (M5) | `d` with `d-∣` and `d-greatest`; **T2**, **T3**, **T4** (`d-mono`, `d-⊆`, `d-∈`) for G-closed lists; states, `LabelOK`, `Step`; **T5**: no label along a run is componentwise below a later one; **`wf : WellFounded Step`** (`dickson-wf-fast (suc n)`) |
+| `RIGS.Polynomial.Properties` (M5 additions) | `coeff-lm`, `coeff-gt`, `lt-char` (a non-zero coefficient with only zeros above it is the leading term), `coeff-+ₚ`, `coeff-·ₚ`, `coeff-·ₚ-top`, `coeff-·ₚ-gt` |
 | `RIGS.StrongBasis.Check` | `spoly-below`, `divide-below`, `scondition`; the decisions `allNonZero?`, `gclosed?`, `s?`, `basis-ok?`; `certify-basis` (sound by Theorem C); `memberG?` (decides `p ∈⟨ G ⟩` for a strong G, with cofactors or a refutation); `embedding?`, `transfer`, `refute` |
-| `RIGS.Solver` | the ℤ/lex instance; `combine`, `sound`, `soundₑ` for every `CommutativeRing c ℓ` |
+| `RIGS.Solver` | the ℤ/lex instance; `strongBasis`, `decide`, `_∈?⟨_⟩`; `combine`, `sound`, `soundₑ` for every `CommutativeRing c ℓ` |
 
 Not yet written:
-- T1 to T5 and the total `strongBasis`, `_∈?⟨_⟩` (M5);
+- the `List` wrappers of brief section 5 (M6);
 - completeness of the checker, which is optional.
+
+What is only tested, not proved: that the oracle's data (bases, answers) are right; the tests check the data, not the other way round. Nothing about the particular basis `strongBasis` returns is claimed beyond its record (for instance not minimality, and not agreement with the oracle's basis, which it does not match; SPEC 13, item 19).
 
 `*-·ˡ` turned out to be unnecessary (SPEC 13, item 18).
 
@@ -57,7 +59,7 @@ Not yet written:
 | `Test.Division` | **M2 demonstration.** For the 8 acceptance cases, the 47 cofactor certificates of the oracle's bases are all accepted. Dividing the 19 queries by those bases leaves remainder 0 for exactly the 11 "in" answers. A false expectation is caught. |
 | `Test.DivisionRandom` | Differential: 20 random number-ring instances (`gen_tests.py --random 20 --seed 20261124`). All cofactor certificates are accepted, and all 80 division answers (49 in, 31 out) agree with the oracle's `lattice_member`, which uses no Gröbner theory. |
 | `Test.Refutation` | **M3 demonstration.** All 8 oracle bases are certified strong Gröbner bases by `certify-basis` (non-zero, G-closed, every S-polynomial divides to 0, then Theorem C). The 8 "out" answers of the table are proved as theorems `¬ (p ∈⟨ E ⟩)`: 3 and 1 in ℤ[i]/(2+i); 3 and 1 in 𝔭 ⊂ ℤ[√−5]; 1+√−5 in 𝔭² and in (3); 1+i in (√2) ⊂ ℤ[i,√2]; x−1 in the two-variable case. Several "in" answers are found in ⟨G⟩. Not vacuous: `basis-ok?` rejects the generators of case 1 on their own, and a modified basis fails to type-check. |
-| `Test.Decide` | **M4 demonstration.** For all 8 cases of the table, `basisFuel` (fuel 50) computes a strong basis, and `decide` answers all 19 queries as the table says. A false expectation is caught. Two answers are stated as theorems, from the algorithm's own output: `2 ∈ 𝔭²` with cofactors, and `1 + √−5 ∉ 𝔭²`. |
+| `Test.Decide` | **M4 and M5 demonstration.** For all 8 cases of the table, `strongBasis` (no fuel) computes a strong basis, and `decide` answers all 19 queries as the table says. A false expectation is caught. Two answers are stated as theorems through `_∈?⟨_⟩`, from the algorithm's own output: `2 ∈ 𝔭²` with cofactors, and `1 + √−5 ∉ 𝔭²`. |
 | `Test.DecideRandom` | Differential: the whole procedure on the 20 random number-ring instances; all 80 answers agree with the oracle's `lattice_member` |
 | `Test.Arithmetic` | `egcd`, `gcd`, Bézout and `exquo` compute by `refl` |
 | `Test.Oracle.*` | data generated by `tools/gen_tests.py` from the oracle (untrusted; the tests check it) |
@@ -65,6 +67,21 @@ Not yet written:
 | `Test.AFEval`, `Test.AFEvalCheck` | evaluation of accessibility proofs from `dickson-wf` and `dickson-wf-fast` (M0) |
 
 A pitfall found while writing the demonstration: a definition without a type signature, such as `c = accept r`, leaves the trailing implicit proof un-inserted, so the check never runs. The test therefore gives every certificate a signature. It was also confirmed that a wrong certificate with a signature fails to type-check.
+
+## Measurements (M5)
+
+For comparison, the M4 commit (`7bdebf5`) was rebuilt in `_build/m4` and timed in the same conditions, two runs each:
+
+| | M4, `basisFuel` (fuel 50) | M5, `strongBasis` (no fuel) |
+|---|---|---|
+| `Test.Decide` (8 rows, 19 queries, 2 theorems) | 4.4 to 4.6 s | 4.5 to 4.7 s |
+| `Test.DecideRandom` (20 instances, 80 queries) | 19.2 s | 16.9 to 17.0 s |
+
+- Per row (one module per case, `agrees caseN ≡ true`): loading takes 3.7 s, and each row adds 0.05 to 0.25 s. Case 8 is the most expensive.
+- So the padded accessibility proof costs nothing measurable, as M0 predicted, and A4's fuel-with-fallback was not needed (SPEC 11.3).
+- Cold builds: the library 29.1 s, the tests 29.8 s, the oracle 10.4 s. `RIGS.StrongBasis.Buchberger` takes about 8 s, and `Closed` and `Termination` take about 3 s each.
+
+The engineering lessons of M3 and M4 held. Agda could not infer implicit arguments through `tpair` (a `gcd` term), and giving them explicitly fixed it at once. The tests of `insert` and of `d` are `Dec` arguments rather than with-clauses.
 
 ## Measurements (M4)
 
@@ -152,11 +169,14 @@ So forcing a proof that passes through the intersection theorem is infeasible al
 | 2026-11-24 | M1 refinements, SPEC 13 items 8 to 11: integral-domain coefficients, `Term` as a data type, `RIGS.Solver` from M1 with literal overloading, `Properties` moved to M2 | mine; none weakens a statement |
 | 2026-11-24 | M2, SPEC 13 item 12: division with an explicit bound and without the `NonZero` hypothesis (a strengthening); `lift` moved to M3 | mine |
 | 2026-11-24 | M4, SPEC 13 items 17 to 19: exit checks in `basisFuel` until T1; `lift` via step lists, so `*-·ˡ` is dropped; first-failing-pair selection | mine |
+| 2026-11-24 | M5, SPEC 13 items 20 to 23: G-closedness stated for lists (T1 in list form, same content); the invariant carried by the step relation; `basisFuel` removed in favour of `strongBasis`; supporting lemmas | mine; none weakens a statement |
 | 2026-11-24 | M3, SPEC 13 items 13 to 16: heights in Rep and division; Theorem C as `theoremC′` ∘ `gcondition` (statement as in the brief); membership certificates over E via `lift` moved to M4; arithmetic names | mine; none weakens a statement |
 
 ## Open questions for you
 
-None. Resolved on 24 November 2026: you approved M4. The Agda internal error stays on record (TODO, item 4), and the minimal reproduction for the Agda tracker is parked.
+Checkpoint 2: please review M5. In particular, SPEC 13 item 22 removes `basisFuel`. If you want a fuel-bounded entry point kept alongside `strongBasis`, for instance for benchmarking, it is a few lines on top of the current loop.
+
+Resolved earlier: you approved M4. The Agda internal error stays on record (TODO, item 4), and the minimal reproduction for the Agda tracker is parked.
 
 ## How to build and test
 

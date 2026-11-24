@@ -2,7 +2,7 @@
 
 ------------------------------------------------------------------------
 -- Differential test of the whole procedure: the 20 random number-ring
--- instances of Test.Oracle.Random, decided by basisFuel and decide, are
+-- instances of Test.Oracle.Random, decided by strongBasis and decide, are
 -- compared with the oracle's lattice_member answers.
 ------------------------------------------------------------------------
 

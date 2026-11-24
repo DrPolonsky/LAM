@@ -2,7 +2,7 @@
 
 This document fixes what WP1 will formalise: the definitions, the theorem statements and the module plan. It implements `WP1-ring-solver.md` (the brief) and `WP1-addendum.md` (the addendum, which wins where the two differ). Signatures are in Agda notation and are binding up to naming and the placement of implicit arguments. Section 13 records every place where this document departs from the brief, and every later change to a statement goes there too, with a date.
 
-Version 5, 24 November 2026 (M4). Version 1 was the M0 kickoff; the changes since are items 8 to 19 of section 13.
+Version 6, 24 November 2026 (M5). Version 1 was the M0 kickoff; the changes since are items 8 to 23 of section 13.
 
 ## 1. Library and build
 
@@ -367,7 +367,7 @@ unitE  : Fin k → Elem                       -- E[j]
 gpolyE spolyE : Elem → Elem → Elem          -- poly (gpolyE a b) = gpoly (poly a) (poly b), likewise spoly
 remE   : (V : Vec Elem s) (a : Elem) → Division (map poly V) (poly a) → Elem   -- the remainder
 insert : Elem → List Elem → List Elem       -- the one-pass insert of 4.4
-T1     : GClosed G → NonZero h → GClosed (insert h G)                          -- M5
+T1     : ∀ h G → NonZero (poly h) → Closed (polys G) → Closed (polys (insert h G))
 
 record StrongBasis : Set where
   field
@@ -378,14 +378,16 @@ record StrongBasis : Set where
     embed     : Embedding E basis
     strong    : IsStrongBasis basis
 
-basisFuel   : ℕ → Maybe StrongBasis          -- M4, done
-decide      : StrongBasis → (p : Poly n) → Dec (p ∈⟨ E ⟩)                     -- M4, done
-strongBasis : StrongBasis                     -- M5: total, no fuel
+strongBasis : StrongBasis                     -- total, no fuel (M5)
+decide      : StrongBasis → (p : Poly n) → Dec (p ∈⟨ E ⟩)
+_∈?⟨_⟩      : (p : Poly n) (E : Vec (Poly n) k) → Dec (p ∈⟨ E ⟩)    -- decide E (strongBasis E) p
 ```
 
-The cofactors of a new element are built as a list of steps over E, by scaling, negating and concatenating the parents' steps (`expand`). They are then normalised with `cofs`. The equation follows from the step-list algebra alone (`sumSteps-scale`, `sumSteps-neg`, `sumSteps-++`, `lift-sum`).
+`polys = List.map poly`, and `Closed` is G-closedness of a list (section 11.2). The cofactors of a new element are built as a list of steps over E, by scaling, negating and concatenating the parents' steps (`expand`). They are then normalised with `cofs`. The equation follows from the step-list algebra alone (`sumSteps-scale`, `sumSteps-neg`, `sumSteps-++`, `lift-sum`).
 
-The loop re-examines all ordered pairs i ≢ j in every round and adds the remainder of the first S-polynomial that does not divide to 0. On exit, (S) holds because it is the exit test. G-closedness, the non-zero elements and the embedding of E are checked by their decision procedures (`finish`). They hold by construction (T1); until M5 proves it, `basisFuel` returns `nothing` if one fails, which never happens on the tests.
+The loop re-examines all ordered pairs i ≢ j in every round and adds the remainder of the first S-polynomial that does not divide to 0. On exit, (S) holds because it is the exit test, and Theorem C applies. Its other hypotheses are invariants of the loop, carried as proof arguments: `Good es` (the list is G-closed and its elements are non-zero) and `Embeds es` (every non-zero E[j] is in the list). `insert` preserves both, by T1 and because lists only grow. The loop performs the first S-addition from `initial`, then recurses on `wf : WellFounded Step` (section 11.2). The state passed to the accessibility proof is the list's polynomials with the label of the last remainder; the loop never inspects the label.
+
+`T1` is proved in two parts. `one-pass` (`RIGS.StrongBasis.Closed`) is the combinatorial lemma of 4.4. Let G be closed, let F contain G and h, let every `tpair h g` with g ∈ G be divisible in F, and let every element of F be old, h, or have leading term `tpair h g` for some g ∈ G. Then F is closed. The facts about `insert` that it needs are `insert-⊆`, `insert-∈`, `pass-hit` and `insert-kind`, together with `gpoly-lt : gcdₚ f g ≢ 0ℤ → lt (gpoly f g) ≡ tpair f g`.
 
 `decide` uses ⟨E⟩ = ⟨basis⟩. Membership in ⟨basis⟩ comes from `memberG?`. ⟨basis⟩ ⊆ ⟨E⟩ by the cofactors (`∈-trans`), and ⟨E⟩ ⊆ ⟨basis⟩ by the embedding (`transfer`).
 
@@ -409,26 +411,43 @@ skip            : ℕ → WellFounded T → WellFounded T
 dickson-wf-fast : (same type as dickson-wf)       -- skip 10⁹ ∘ dickson-wf
 ```
 
-### 11.2 To do in M5: `RIGS.StrongBasis.Termination`
+### 11.2 Done in M5: `RIGS.StrongBasis.Closed`, `RIGS.StrongBasis.Termination`
 
-`d G m` is the gcd of `∣ lc g ∣` over the elements `g` of `G` with `lm g ∣ₘ m`, and `0` if there are none. It is computed by a fold.
+G-closedness of a list, and the gcd of the leading coefficients below a monomial:
 
 ```agda
-d  : List (Poly n) → Mon n → ℕ
-T2 : GClosed G → d G m ≢ 0 → Σ[ g ∈ G ] lm g ∣ₘ m × ∣ lc g ∣ ≡ d G m
-T3 : GClosed G → NonZero r → (∀ g ∈ G → ¬ (lt g ∣ₜ lt r)) → ¬ (d G (lm r) ℕ.∣ ∣ lc r ∣)
-T4 : m ∣ₘ m′ → d G m′ ℕ.∣ d G m
-     G ⊆ G′  → d G′ m ℕ.∣ d G m
-     r ∈ G   → d G (lm r) ℕ.∣ ∣ lc r ∣
+Div    : List (Poly n) → Term n → Set        -- Σ z. z ∈ L × lt z ∣ₜ t
+Closed : List (Poly n) → Set                 -- ∀ f g ∈ L → Div L (tpair f g)
+d      : List (Poly n) → Mon n → ℕ           -- gcd of ∣ lc g ∣ over g ∈ L with lm g ∣ₘ m; 0 if none
 ```
 
-The states are bases reached after at least one S-addition, each recording the remainder `r` added last and `e = gcd (d G⁻ (lm r)) ∣ lc r ∣`, where `G⁻` is the basis just before the addition. The label is `label s = e ∷ lm r : Vec ℕ (suc n)`. The transition `Step s′ s` is one S-addition. Its invariant (`GClosed`, `1 ≤ e`, `d (basis s) (lm r) ℕ.∣ e`) is kept in a refinement used only by the termination proof, never in the data the loop computes with.
+`d` is computed with ℕ's gcd and a fold. Its two defining properties are `d-∣` (it divides every such `∣ lc g ∣`) and `d-greatest`. With G closed:
 
 ```agda
+T2 : d G m ≢ 0 → Σ[ g ∈ Poly n ] g ∈ G × lm g ∣ₘ m × ∣ lc g ∣ ≡ d G m
+T3 : NonZero r → (∀ {g} → g ∈ G → ¬ (lt g ∣ₜ lt r)) → ¬ (d G (lm r) ℕ.∣ ∣ lc r ∣)
+T4 : d-mono : m ∣ₘ m′ → d L m′ ℕ.∣ d L m
+     d-⊆    : L ⊆ L′  → d L′ m ℕ.∣ d L m
+     d-∈    : r ∈ L   → d L (lm r) ℕ.∣ ∣ lc r ∣
+```
+
+T2 is proved by induction over a sublist L ⊆ G, with the weaker conclusion `∣ lc g ∣ ℕ.∣ d L m` (`T2′`). G-closedness is applied to h and the element found for the rest. Equality for L = G then follows by `d-∣` and antisymmetry. T3 uses `T2′` only.
+
+States hold data only. The invariant lives in the step relation:
+
+```agda
+record State n : Set where field basis : List (Poly n) ; α : Mon n ; e : ℕ
+label : State n → Vec ℕ (suc n)              -- e ∷ α
+record LabelOK (s : State n) : Set where field d∣e : d (basis s) (α s) ℕ.∣ e s ; e≢0 : e s ≢ 0
+record Step (s′ s : State n) : Set where     -- one S-addition, with remainder r
+  field r : Poly n ; nz : NonZero r ; irr : ∀ {g} → g ∈ basis s → ¬ (lt g ∣ₜ lt r)
+        grows : basis s ⊆ basis s′ ; α≡ : α s′ ≡ lm r ; e≡ : e s′ ≡ ℕ.gcd (d (basis s) (lm r)) ∣ lc r ∣
+        closed : Closed (basis s) ; ok : LabelOK s
 T5 : ∀ s′ s → Plus Step s′ s → ≤ⁿ (suc n) (label s) (label s′) → ⊥
+wf : WellFounded Step                         -- dickson-wf-fast (suc n) Step label T5
 ```
 
-T5 is proved as in A4. I re-checked the argument and T1 to T4 in this session against the sketches of 4.4 and 4.5 and found no gap. The loop performs its first S-addition and then recurses on `dickson-wf-fast (suc n) Step label T5`.
+T5 is proved as in A4. `Plus Step s′ s` gives the last step, from s″ to s′, and a run from s to s″, which yields `basis s ⊆ basis s″` and, from its first step, `LabelOK s`. Then D = d (basis s″) (lm r′) divides d (basis s″) (α s), which divides d (basis s) (α s), which divides e s. So D ≠ 0 and D ≤ e s. By T3, e s′ = gcd D ∣ lc r′ ∣ is a proper divisor of D, so e s′ < D ≤ e s ≤ e s′, a contradiction. I re-checked the argument, and T1 to T4, against the sketches of 4.4 and 4.5 before formalising, and found no gap; the formal proofs follow them.
 
 ### 11.3 Evaluation
 
@@ -439,7 +458,7 @@ Measured in M0 (`test/Test/AFEval.agda`, STATUS.md). Forcing an accessibility pr
 - `test/Test/Acceptance.agda`: every row of the table in brief section 8. Each "in" row is decided `yes` and its certificate's equation is checked; each "out" row is decided `no`. Certificates are not compared with the table's.
 - M1 demonstration: the table's certificates checked by `solve` and fed to `sound` in an abstract `CommutativeRing`.
 - M2 and M3: divisions by oracle-supplied bases, and refutations through `check` and `memberGB`.
-- Differential tests: `tools/gen_tests.py` (to write) runs `tools/sgb_ref.py` on random instances and emits Agda test modules with the oracle's answers, which include the independent `lattice_member` decisions for number rings.
+- Differential tests: `tools/gen_tests.py` runs `tools/sgb_ref.py` on random instances and emits Agda test modules with the oracle's answers, which include the independent `lattice_member` decisions for number rings (`Test.DivisionRandom`, `Test.DecideRandom`).
 - L3: `test/Test/NatCoefficients.agda` instantiates sections 5 and 6 with ℕ and checks semiring identities into a `CommutativeSemiring`.
 - `test/Test/AFEval*.agda`: evaluation of AF-derived proofs (done).
 - Timings for the table at M4 and M5, recorded in STATUS.md.
@@ -462,9 +481,13 @@ Measured in M0 (`test/Test/AFEval.agda`, STATUS.md). Forcing an accessibility pr
 14. **Theorem C in two parts** (M3). `theoremC′` proves the strong property from (S) and `GCondition`: every G-polynomial is one step of height ≤ τ plus steps below τ. `gcondition` derives `GCondition` from (S) and (Gc), following the gcd computation of brief 4.3. `theoremC` composes the two and has exactly the brief's statement, `AllNonZero G → SCondition G → GClosed G → IsStrongBasis G`.
 15. **Membership from a strong basis** (M3). `memberG?` decides `p ∈⟨ G ⟩`, giving cofactors over G or a refutation. Over the generators E, a *refutation* transfers from G along an `Embedding E G` (every element of E is zero or an element of G); this is the M3 demonstration. A *certificate* over E from one over G needs `lift`, which needs the term action to commute with multiplication (`*-·ˡ`); both are scheduled for M4, where cofactor tracking needs them anyway. SPEC 9.3's `checkGc`, `checkS`, `check` and `memberGB` are realised as `gclosed?`, `s?`, `basis-ok?` with `certify-basis`, and `memberG?`.
 16. **Arithmetic names** (M3). `quot` is `exquo` (divisor first); `gcd≡0` is replaced by `gcd≢0`, the form used; `bezout-unit` is added.
-17. **Exit checks** (M4). `basisFuel` checks G-closedness, the non-zero elements and the embedding of E at exit, rather than carrying proofs of them through the loop. What it returns is certified; only `nothing` can result from a failed check. T1 and the invariants of M5 make these checks provably succeed, as `strongBasis` needs.
+17. **Exit checks** (M4; superseded by item 22). `basisFuel` checked G-closedness, the non-zero elements and the embedding of E at exit, rather than carrying proofs of them through the loop. What it returned was certified; only `nothing` could result from a failed check.
 18. **`lift` without `*-·ˡ`** (M4). Cofactors are composed as step lists (`RIGS.StrongBasis.Lift`: `liftSteps`, `lift-sum`, `∈-trans`). So the law (t·p)·q = t·(p·q) for `_*ₚ_` is not needed, and is dropped from the plan.
 19. **Pair selection** (M4). The algorithm takes the first failing ordered pair in index order, where the oracle takes the smallest lcm first. Bases therefore differ from the oracle's; for the table the sizes are (3, 8, 3, 6, 7, 5, 4, 9) against the oracle's (3, 5, 3, 6, 7, 7, 4, 11). Both are certified strong bases.
+20. **G-closedness of lists** (M5). `Closed` and `Div` (section 11.2) state G-closedness for the list the loop keeps, through membership. The vector form `GClosed` that Theorem C takes follows by indexing, at exit. T1 is therefore stated for lists, `Closed (polys G) → Closed (polys (insert h G))`, in place of version 5's `GClosed G → NonZero h → GClosed (insert h G)`; the content is the same. T1 is split into `one-pass` and the facts about `insert` (section 10).
+21. **The step relation carries the invariant** (M5). A state is data only (basis, α, e). A step carries the invariant of the state it leaves: `LabelOK` and G-closedness, as fields of `Step`. T5 takes the invariant of a run's origin from the run's first step. Version 5 kept the invariant in a refinement of the states; A4 allows either.
+22. **`basisFuel` is removed** (M5). `strongBasis` replaces it, and the exit checks of item 17 are gone. G-closedness, the non-zero elements and the embedding are invariants (`Good`, `Embeds`). The tests run without fuel. To make the proofs case on the tests without with-clauses, `insert`'s test is a `Dec` argument of `add`. `initial` iterates over `List.allFin k`. The computation is unchanged.
+23. **New supporting lemmas** (M5). In `RIGS.Polynomial.Properties`: `coeff-lm`, `coeff-gt`, `lt-char` (a non-zero coefficient with only zeros above it is the leading term), `coeff-+ₚ`, `coeff-·ₚ`, `coeff-·ₚ-top`, `coeff-·ₚ-gt`. In `RIGS.Coefficient.Integer`: `∣∣≢0`, and the re-exports `∣⇒∣ᵤ`, `∣ᵤ⇒∣`.
 
 No theorem statement of the brief has been weakened.
 
@@ -475,14 +498,14 @@ No theorem statement of the brief has been weakened.
 | `RIGS.WellFounded.AlmostFull` | AF, intersection theorem, `af-≤ⁿ`, Dickson (sequence form) | M0, done |
 | `RIGS.WellFounded.FromAF` | `wf-from-af`, `dickson-wf`, `skip`, `dickson-wf-fast` | M0, done |
 | `RIGS.Coefficient` | `Coefficients` (3.1) | M1, done |
-| `RIGS.Coefficient.Integer`, `RIGS.Coefficient.Natural` | the instances; the Euclidean facts of 3.2 in M2 | M1, done; M2 |
+| `RIGS.Coefficient.Integer`, `RIGS.Coefficient.Natural` | the instances; the Euclidean facts of 3.2 (M2); `∣∣≢0` (M5) | done |
 | `RIGS.Coefficient.Morphism` | `ℤ⟶`, `ℕ⟶` (6.2) | M1, done |
 | `RIGS.Monomial`, `RIGS.Monomial.Order`, `RIGS.Monomial.Lex` | 4 | M1, done |
 | `RIGS.Polynomial.Base` | 5.1 | M1, done |
 | `RIGS.Polynomial.Sum` | sums over merges (5.1) | M1, done |
 | `RIGS.Polynomial.Expr`, `RIGS.Polynomial.Eval` | 6.1 | M1, done |
 | `RIGS.Ideal` | 7, except the linearity lemmas `comb-+`, `comb-·` (M2) | M1, done |
-| `RIGS.Polynomial.Properties` | 5.2: `poly-ext`, `coeff-⊕`, the group laws (M2); the term-action laws, `*ₚ-+ˡ`, `termₚ-*` (M3); `·ₚ-identity` (M4) | done |
+| `RIGS.Polynomial.Properties` | 5.2: `poly-ext`, `coeff-⊕`, the group laws (M2); the term-action laws, `*ₚ-+ˡ`, `termₚ-*` (M3); `·ₚ-identity` (M4); `lt-char` and the coefficients of `·ₚ` (M5) | done |
 | `RIGS.Reduction` | 8: `divide` (M2, done) | M2, done |
 | `RIGS.StrongBasis.Lift` | `liftSteps`, `lift-sum`, `∈-trans` (the role of `lift`) | M4, done |
 | `RIGS.StrongBasis.Base` | 9.1 | M3, done |
@@ -490,8 +513,9 @@ No theorem statement of the brief has been weakened.
 | `RIGS.StrongBasis.Criterion` | `theoremC′` | M3, done |
 | `RIGS.StrongBasis.GPoly` | `gcondition`, `theoremC` | M3, done |
 | `RIGS.StrongBasis.Check` | 9.3 | M3, done |
-| `RIGS.StrongBasis.Buchberger` | elements with cofactors, `insert`, `basisFuel`, `decide` (M4, done); T1, total `strongBasis` (M5) | M4, M5 |
-| `RIGS.StrongBasis.Termination` | T2 to T5, the instance of `dickson-wf-fast` | M5 |
-| `RIGS.Solver` | brief section 5: certificate checker, `combine`, `sound`, `soundₑ` (M1, done); `_∈?⟨_⟩`, `strongBasis`, the `List` wrappers | M1 to M6 |
+| `RIGS.StrongBasis.Closed` | `Closed`, `Div`, `gpoly-lt`, `one-pass` | M5, done |
+| `RIGS.StrongBasis.Buchberger` | elements with cofactors, `insert`, `decide` (M4); T1, the invariants, total `strongBasis`, `_∈?⟨_⟩` (M5) | M4, M5, done |
+| `RIGS.StrongBasis.Termination` | `d`, T2 to T5, `wf` (the instance of `dickson-wf-fast`) | M5, done |
+| `RIGS.Solver` | brief section 5: certificate checker, `combine`, `sound`, `soundₑ` (M1); `strongBasis`, `decide`, `_∈?⟨_⟩` (M5); the `List` wrappers (M6) | M1 to M6 |
 | `RIGS.Examples.GaussianIntegers`, `RIGS.Examples.ZSqrtMinus5` | README examples | M6 |
 | `RIGS.Everything` | all modules | always |

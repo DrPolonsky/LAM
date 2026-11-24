@@ -23,6 +23,8 @@ import RIGS.StrongBasis.Criterion
 import RIGS.StrongBasis.GPoly
 import RIGS.StrongBasis.Check
 import RIGS.StrongBasis.Lift
+import RIGS.StrongBasis.Closed
+import RIGS.StrongBasis.Termination
 import RIGS.StrongBasis.Buchberger
 import RIGS.Solver
 import RIGS.WellFounded.AlmostFull

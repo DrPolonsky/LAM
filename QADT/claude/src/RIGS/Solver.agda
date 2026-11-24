@@ -4,9 +4,9 @@
 -- The interface (brief section 5), for integer coefficients and the
 -- lexicographic order.  So far: normal forms, expressions, the
 -- certificate checker, soundness in every commutative ring (M1); strong
--- bases with cofactors by the algorithm of brief 4.4, bounded by fuel,
--- and the decision of membership from them (M4).  The total versions
--- follow in M5.
+-- bases with cofactors by the algorithm of brief 4.4, total by the
+-- termination proof of brief 4.5, and the decision of membership from
+-- them (M4, M5).
 ------------------------------------------------------------------------
 
 module RIGS.Solver where
@@ -42,7 +42,7 @@ open RIGS.Polynomial.Expr ℤ-coefficients (lex _) public
 open RIGS.Ideal ℤ-coefficients (lex _) public
   using (comb; _∈⟨_⟩; certificate; cofactors; equation; check; certify)
 open RIGS.StrongBasis.Buchberger (lex _) public
-  using (StrongBasis; basisFuel; decide)
+  using (StrongBasis; strongBasis; decide; _∈?⟨_⟩)
 
 -- integer literals for expressions; natural-number literals keep working
 instance

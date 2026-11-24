@@ -19,7 +19,7 @@ module RIGS.Coefficient.Integer where
 open import Data.Integer.Base using (ℤ; +_; -[1+_]; _+_; _*_; _-_; -_; 0ℤ; 1ℤ; -1ℤ; ∣_∣; ≢-nonZero)
 open import Data.Integer.Properties
   using (_≟_; +-*-isCommutativeSemiring; i*j≡0⇒i≡0∨j≡0; neg-injective;
-         pos-+; pos-*; *-cancelʳ-≡; *-identityˡ; *-zeroʳ; -1*i≡-i)
+         pos-+; pos-*; *-cancelʳ-≡; *-identityˡ; *-zeroʳ; -1*i≡-i; ∣i∣≡0⇒i≡0)
 import Data.Integer.Divisibility as Unsigned
 open import Data.Integer.Solver using (module +-*-Solver)
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
@@ -39,7 +39,8 @@ open import RIGS.Coefficient using (Coefficients)
 open import Data.Integer.Divisibility.Signed public
   using (_∣_; divides; quotient; _∣?_; ∣-refl; ∣-trans; ∣m∣n⇒∣m+n; ∣m∣n⇒∣m-n;
          ∣n⇒∣m*n; ∣m⇒∣m*n; ∣m⇒∣-m)
-open import Data.Integer.Divisibility.Signed using (∣ᵤ⇒∣)
+-- k ∣ z exactly when ∣ k ∣ divides ∣ z ∣ in ℕ
+open import Data.Integer.Divisibility.Signed public using (∣ᵤ⇒∣; ∣⇒∣ᵤ)
 
 ℤ-coefficients : Coefficients
 ℤ-coefficients = record
@@ -176,3 +177,9 @@ bezout-unit a b d≢0 = *-cancelʳ-≡ _ 1ℤ d {{≢-nonZero d≢0}} (begin
   v  = bezout-v a b
   a′ = exquo d a
   b′ = exquo d b
+
+------------------------------------------------------------------------
+-- Absolute values, for the termination measure
+
+∣∣≢0 : ∀ {z} → z ≢ 0ℤ → ∣ z ∣ ≢ 0
+∣∣≢0 z≢0 eq = z≢0 (∣i∣≡0⇒i≡0 eq)
