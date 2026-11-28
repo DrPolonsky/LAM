@@ -5,12 +5,32 @@ open import Predicates
 open import Relations.ClosureOperators
 open import Reduction
 open import Conversion
+open import FPC.WeakHeadReductions
+
 
 module FPC.FixedPointContexts where
 
 -- The Owl Combinator δ = λyx.x(yx)
 SI : ∀ {X} → Λ X
 SI = abs (abs (app (var o) (app (var (i o)) (var o) ) ) )
+
+SI⟶w : ∀ {X} {t : Λ X} → app (Λ→i (app SI t)) (var o) ⟶w⋆ app (var o) (app (Λ→i t) (var o))
+SI⟶w = appL⟶w (red⟶w (redex refl)) ,⋆ (red⟶w (redex e) ,⋆ ε⋆)
+  where e = cong2 app refl (cong2 app (bind-lift2 (var o) _) refl)
+
+SI∈NF : ∀ {X} → SI {X} ∈ NF 
+SI∈NF N (abs⟶β (abs⟶β (appL⟶β (red⟶β ()))))
+SI∈NF N (abs⟶β (abs⟶β (appR⟶β (appL⟶β (red⟶β ())))))
+SI∈NF N (abs⟶β (abs⟶β (appR⟶β (appR⟶β (red⟶β ())))))
+
+appSI : ∀ {X} {Y Z} {Y1 : Λ (↑ X)} → app Y SI ⟶s Z → Y ⟶w⋆ abs Y1 → 
+              Σ[ Z1 ∈ Λ X ] (Z ⟶w⋆ Z1 × (Y1 [ SI ]ₒ ⟶s Z1))
+appSI Yδ→Z Y→λY1 = ⟶s\⟶w⋆ Yδ→Z (appL⟶w⋆ Y→λY1 ⋆!⋆ (red⟶w (redex refl) ,⋆ ε⋆) ) 
+
+-- appSIx : ∀ {X} {Y Y0 Z0} {Y1 Z1 : Λ (↑ X)} →
+--                app Y SI ⟶s Z0 → Y ⟶w⋆ abs Y0 → Y1 ⟶w⋆ app (var o) Y1
+--                Σ[ Z1 ∈ Λ X ] (app (Λ→i Z) (var o) ⟶w⋆ Z1 × (app Y1 [ SI ]ₒ ⟶s Z1))
+
 
 -- A fixed point combinator is a fixed point of SI 
 FPC : ∀ {X} → 𝓟 (Λ X) 
@@ -34,119 +54,6 @@ FPCx⊆FPCx₂ t (u ,, t→u , xt→u)
 
 FPCx₂⊆FPCx : ∀ {X} → FPCx₂ {X} ⊆ FPCx
 FPCx₂⊆FPCx t (u ,, t→u , t→xu) = app (var o) u ,, t→xu , appR⟶β⋆ t→u (var o)
-
-module WeakHeadReductions where 
-
-  WHNF : ∀ {X} → Λ X → Set 
-  WHNF t = ∀ u → ¬ (t ⟶w u)
-
-  var⊆WHNF : ∀ {X} {x : X} → var x ∈ WHNF 
-  var⊆WHNF u (red⟶w ())
-
-  abs⊆WHNF : ∀ {X} {r : Λ (↑ X)} → abs r ∈ WHNF 
-  abs⊆WHNF u (red⟶w ())
-
-  WHNF↓s⊆WHNF : ∀ {X} {s t : Λ X} → s ⟶s t → s ∈ WHNF → t ∈ WHNF 
-  WHNF↓s⊆WHNF s→t s∈W u (red⟶w (redex e)) with s→t 
-  ... | red⟶s {s = s'} s→s' s'→rdx = s∈W s' s→s'
-  ... | app⟶s (red⟶s {s = s'} w _) _ = s∈W _ (appL⟶w w)
-  ... | app⟶s (abs⟶s c) c₁ = s∈W _ (red⟶w (redex refl))
-  WHNF↓s⊆WHNF (red⟶s w s→t) s∈W u (appL⟶w t→u) = s∈W _ w
-  WHNF↓s⊆WHNF (app⟶s s→t s→t₁) s∈W u (appL⟶w t→u) 
-    = WHNF↓s⊆WHNF s→t (λ u s1→u → s∈W _ (appL⟶w s1→u)) _ t→u
-
-  ⟶w-unique-tgt : ∀ {X} {s t1 t2 : Λ X} → s ⟶w t1 → s ⟶w t2 → t1 ≡ t2
-  ⟶w-unique-tgt (red⟶w (redex e1)) (red⟶w (redex e2)) = e1 ~! e2
-  ⟶w-unique-tgt (red⟶w (redex e)) (appL⟶w (red⟶w ()))
-  ⟶w-unique-tgt (appL⟶w (red⟶w ())) (red⟶w (redex e))
-  ⟶w-unique-tgt (appL⟶w {r = r} s→t1) (appL⟶w s→t2)
-    = cong (λ z → app z r) (⟶w-unique-tgt s→t1 s→t2)
-
-  ⟶w⋆-TP : ∀ {X} {s t u : Λ X} → s ⟶w⋆ t → s ⟶w⋆ u → t ⟶w⋆ u ⊔ u ⟶w⋆ t
-  ⟶w⋆-TP ε⋆ s→u = in1 s→u
-  ⟶w⋆-TP s→t@(s→s' ,⋆ s'→t) ε⋆ = in2 s→t
-  ⟶w⋆-TP {u = u} (s→s' ,⋆ s'→t) (s→s'' ,⋆ s''→u) 
-    = ⟶w⋆-TP s'→t (transp (λ x → x ⟶w⋆ u) (⟶w-unique-tgt s→s'' s→s') s''→u)
-
-  ⟶w⋆-WHNF : ∀ {X} {s t u : Λ X} → s ⟶w⋆ t → s ⟶w⋆ u → u ∈ WHNF → t ⟶w⋆ u 
-  ⟶w⋆-WHNF s→t s→u u∈W with ⟶w⋆-TP s→t s→u 
-  ... | in1 t→u = t→u
-  ... | in2 ε⋆ = ε⋆
-  ... | in2 (u→u' ,⋆ u'→t) = ∅ (u∈W _ u→u')
-
-  open import ARS.Properties
-  open import ARS.Implications
-  open Hierarchy-Implications
-
-  ⟶w-CR : ∀ {X} → _⟶w_ {X} isCR
-  ⟶w-CR s s→t s→u with ⟶w⋆-TP s→t s→u
-  ... | in1 b→c = _ ,, b→c , ε⋆
-  ... | in2 c→b = _ ,, ε⋆ , c→b
-
-  WHNF⟶w⋆≡ : ∀ {X} {s t : Λ X} → (s ⟶w⋆ t) → s ∈ WHNF → s ≡ t 
-  WHNF⟶w⋆≡ ε⋆ s∈WHNF = refl
-  WHNF⟶w⋆≡ (W ,⋆ s→t) s∈WHNF = ∅ (s∈WHNF _ W)
-
-  WHNF-unique : ∀ {X} {s t1 t2 : Λ X} → s ⟶w⋆ t1 → s ⟶w⋆ t2 → t1 ∈ WHNF → t2 ∈ WHNF → t1 ≡ t2 
-  WHNF-unique {X} {s} {t1} {t2} s→t1 s→t2 t1∈W t2∈W
-    with NP→UN {R = _⟶w_ {X}} (MP→NP (CR→MP (⟶w-CR _)))
-  ... | un = un {t1} {t2} (t1∈W _) (t2∈W _) s→t1 s→t2
-
-  ⟶s\⟶w : ∀ {X} {s t1 t2 : Λ X} → s ⟶s t1 → s ⟶w t2 → Σ[ u ∈ Λ X ] ((_⟶w_ ʳ) t1 u × t2 ⟶s u)
-  ⟶s\⟶w var⟶s (red⟶w ())
-  ⟶s\⟶w (abs⟶s s→t1) (red⟶w ())
-  ⟶s\⟶w (red⟶s {t = t1} W s→t1) s→t2 rewrite ⟶w-unique-tgt s→t2 W = t1 ,, εʳ , s→t1
-  ⟶s\⟶w (app⟶s {s2 = s2} {t1} {t2} (red⟶s (red⟶w ()) s→t1) s→t3) (red⟶w (redex {r} {s} e))
-  ⟶s\⟶w (app⟶s {s2 = .(abs _)} {t1} {t2} (abs⟶s {r2 = r2} s→t1) s→t3) (red⟶w (redex {r} {s} e))
-    = r2 [ t2 ]ₒ ,, axʳ (red⟶w (redex refl) ) , transp _ e (⟶s[⟶s]ₒ s→t1 s→t3)
-  ⟶s\⟶w (app⟶s {t2 = t2} s→t1 s→t3) (appL⟶w s→t2) with ⟶s\⟶w s→t1 s→t2
-  ... | u ,, axʳ s2→u , t→u = app u t2 ,, axʳ (appL⟶w s2→u ) , app⟶s t→u s→t3
-  ... | u ,, εʳ , t→u = app u t2 ,, εʳ , (app⟶s t→u s→t3)
-
-  ⟶s\⟶w⋆ : ∀ {X} {s t1 t2 : Λ X} → s ⟶s t1 → s ⟶w⋆ t2 → Σ[ u ∈ Λ X ] (t1 ⟶w⋆ u × t2 ⟶s u)
-  ⟶s\⟶w⋆ {s = s} s→t1 ε⋆ = _ ,, ε⋆ , s→t1
-  ⟶s\⟶w⋆ {s = s} s→t1 (s→y ,⋆ y→t2) 
-    with ⟶s\⟶w s→t1 s→y 
-  ... | v ,, εʳ , y→v = ⟶s\⟶w⋆ y→v y→t2
-  ... | v ,, axʳ t1→v , y→v 
-    with ⟶s\⟶w⋆ y→v y→t2
-  ... | u ,, v→u , t2→u = u ,, (t1→v ,⋆ v→u) , t2→u
-
-  ⟶s-WHNF : ∀ {X} {s t : Λ X} → s ⟶s t → t ∈ WHNF → Σ[ w ∈ Λ X ] (s ⟶w⋆ w × (w ∈ WHNF × w ⟶s t))
-  ⟶s-WHNF (red⟶s s→s' s'→t) t∈W 
-    with ⟶s-WHNF s'→t t∈W 
-  ... | (w ,, s'→w , (w∈W , w→t)) = w ,, (s→s' ,⋆ s'→w) , (w∈W , w→t)
-  ⟶s-WHNF (var⟶s {x}) t∈W = var x ,, ε⋆ , (var⊆WHNF , var⟶s)
-  ⟶s-WHNF (abs⟶s {r1} {r2} s→t) t∈W = abs r1 ,, ε⋆ , (abs⊆WHNF , abs⟶s s→t)
-  ⟶s-WHNF (app⟶s {s1} {s2} {t1} {t2} s1→s2 t1→t2) t∈W
-    with ⟶s-WHNF s1→s2 (λ u s2→u → t∈W _ (appL⟶w s2→u))
-  ... | (w ,, s1→w , (w∈W , w→s2)) = app w t1 ,, appL⟶w⋆ s1→w , (wt1∈W , app⟶s w→s2 t1→t2)
-    where red→WHNF : ∀ {y} → abs y ⟶s s2 → ⊥ 
-          red→WHNF (red⟶s (red⟶w ()) R)
-          red→WHNF (abs⟶s R) = t∈W _ (red⟶w (redex refl))
-          wt1∈W : app w t1 ∈ WHNF
-          wt1∈W u (appL⟶w wt1→u) = w∈W _ wt1→u
-          wt1∈W u (red⟶w (redex refl)) = red→WHNF w→s2
-
-  SI⟶w : ∀ {X} {t : Λ X} → app (Λ→i (app SI t)) (var o) ⟶w⋆ app (var o) (app (Λ→i t) (var o))
-  SI⟶w = appL⟶w (red⟶w (redex refl)) ,⋆ (red⟶w (redex e) ,⋆ ε⋆)
-    where e = cong2 app refl (cong2 app (bind-lift2 (var o) _) refl)
-
-  SI∈NF : ∀ {X} → SI {X} ∈ NF 
-  SI∈NF N (abs⟶β (abs⟶β (appL⟶β (red⟶β ()))))
-  SI∈NF N (abs⟶β (abs⟶β (appR⟶β (appL⟶β (red⟶β ())))))
-  SI∈NF N (abs⟶β (abs⟶β (appR⟶β (appR⟶β (red⟶β ())))))
-
-  appSI : ∀ {X} {Y Z} {Y1 : Λ (↑ X)} → app Y SI ⟶s Z → Y ⟶w⋆ abs Y1 → 
-                Σ[ Z1 ∈ Λ X ] (Z ⟶w⋆ Z1 × (Y1 [ SI ]ₒ ⟶s Z1))
-  appSI Yδ→Z Y→λY1 = ⟶s\⟶w⋆ Yδ→Z (appL⟶w⋆ Y→λY1 ⋆!⋆ (red⟶w (redex refl) ,⋆ ε⋆) ) 
-
-  -- appSIx : ∀ {X} {Y Y0 Z0} {Y1 Z1 : Λ (↑ X)} →
-  --                app Y SI ⟶s Z0 → Y ⟶w⋆ abs Y0 → Y1 ⟶w⋆ app (var o) Y1
-  --                Σ[ Z1 ∈ Λ X ] (app (Λ→i Z) (var o) ⟶w⋆ Z1 × (app Y1 [ SI ]ₒ ⟶s Z1))
-
-
-open WeakHeadReductions
 
 FPC→FPCx : ∀ {X} (Y Z : Λ X) → Y ⟶β⋆ Z → app SI Y ⟶β⋆ Z → Σ[ Z ∈ Λ (↑ X) ] (Y ⟶w⋆ abs Z × Z ∈ FPCx)
 FPC→FPCx Y Z Y→Zβ SIY→Zβ
@@ -243,13 +150,135 @@ o∉Λ→i {X} {app s1 s2} (red⟶s W R)
   with unmap⟶w i W 
 ... | (t0 ,, s1s2→t0 , refl) = o∉Λ→i R
 
+
+SI-FPC-case4 : ∀ {X} (Y Z : Λ (↑ X)) → app (Λ→i Y [ SI ]ₒ) (var o) ⟶ps Y →
+                   Y ⟶ps app (var o) Z → Y ⟶ps Z → ⊥ 
+SI-FPC-case4 Y Z Y[δ]x→Y Y→xZ (var⟶ps {x = y} Y→y) 
+  with ⟶ps\⟶w⋆ Y→xZ Y→y
+... | u ,, (appL⟶w (red⟶w ()) ,⋆ xZ→u) , var⟶ps ε⋆
+... | u ,, xZ→u , var⟶ps (red⟶w () ,⋆ x₁)
+... | u ,, xZ→u , app⟶ps (red⟶w () ,⋆ y→s1t1) y→xZ1 y→xZ2
+... | u ,, xZ→u , abs⟶ps (red⟶w () ,⋆ x₁) y→xZ 
+SI-FPC-case4 Y Z Y[δ]x→Y (app⟶ps W (var⟶ps s1→x) Y→xZ2) (abs⟶ps V Y→Z)
+  with ⟶w⋆-TP V W 
+... | in1 (U ,⋆ _) = abs⊆WHNF _ U
+... | in2 (s1t1→y ,⋆ y→lr1)
+  with ⟶w⋆-WHNF (s1t1→y ,⋆ ε⋆) (appL⟶w⋆ s1→x) (λ { u (appL⟶w (red⟶w ())) })
+... | y→xt1
+  with ⟶w⋆-TP y→lr1 y→xt1
+... | in1 (red⟶w () ,⋆ x₁)
+... | in2 (appL⟶w (red⟶w ()) ,⋆ x₁)
+SI-FPC-case4 Y Z Y[δ]x→Y Y→xZ (app⟶ps {s1 = s1} {s2} {t1} {t2} ε⋆ s1→s2 t1→t2) = {! !}
+SI-FPC-case4 (var x) Z Y[δ]x→Y Y→xZ (app⟶ps {s1 = s1} {s2} {t1} {t2} (_,⋆_ {y = Y'} (red⟶w ()) Y'→s1t1) s1→s2 t1→t2)
+SI-FPC-case4 (abs Y) Z Y[δ]x→Y Y→xZ (app⟶ps {s1 = s1} {s2} {t1} {t2} (_,⋆_ {y = Y'} (red⟶w ()) Y'→s1t1) s1→s2 t1→t2)
+-- SI-FPC-case4 (app Y1 Y2) Z Y[δ]x→Y Y→xZ (app⟶ps {s1 = s1} {s2} {t1} {t2} (_,⋆_ {y = Y'} Y→Y' Y'→s1t1) s1→s2 t1→t2) = {!  !}
+SI-FPC-case4 (app Y1 Y2) Z Y[δ]x→Y (app⟶ps ε⋆ (var⟶ps x) Y→xZ₁) (app⟶ps {s1 = s1} {s2} {t1} {t2} (_,⋆_ {y = Y'} Y→Y' Y'→s1t1) s1→s2 t1→t2) = {!  !}
+SI-FPC-case4 (app Y1 Y2) Z Y[δ]x→Y (app⟶ps (x ,⋆ x₁) Y→xZ Y→xZ₁) (app⟶ps {s1 = s1} {s2} {t1} {t2} (_,⋆_ {y = Y'} Y→Y' Y'→s1t1) s1→s2 t1→t2) = {! !}
+
+var∈psNF : ∀ {X} {t : Λ X} {x : X} → var x ⟶ps t → t ≡ var x 
+var∈psNF (var⟶ps ε⋆) = refl
+var∈psNF (var⟶ps (red⟶w () ,⋆ x₁))
+var∈psNF (app⟶ps (red⟶w () ,⋆ x₁) R R₁)
+var∈psNF (abs⟶ps (red⟶w () ,⋆ x₁) R)
+
+⟶psvar : ∀ {X} {s : Λ X} {x : X} → s ⟶ps var x → s ⟶w⋆ var x 
+⟶psvar (var⟶ps W) = W
+
+SI-FPC-mix : ∀ {X} (Y Z : Λ (↑ X)) → Y ⟶s Z → Y ⟶ps app (var o) Z → app (Λ→i Y [ SI ]ₒ) (var o) ⟶ps app (var o) Z → ⊥ 
+SI-FPC-mix Y Z var⟶s y→xy _ with var∈psNF y→xy 
+... | ()
+SI-FPC-mix Y Z (abs⟶s Y→Z) (app⟶ps (red⟶w () ,⋆ x₁) R R₁)
+-- SI-FPC-mix Y Z (red⟶s {s = Y'} W Y'→Z) = λ Y→xZ R → SI-FPC-mix Y' Z Y'→Z {! !} {! !}
+SI-FPC-mix Y Z (red⟶s {s = Y'} W0 Y'→Z) (app⟶ps W1 (var⟶ps s1→x) t1→Z) R
+  with ⟶w⋆-WHNF (W0 ,⋆ ε⋆) (W1 ⋆!⋆ appL⟶w⋆ s1→x) (λ { u (appL⟶w (red⟶w ())) })
+... | Y'→xt1 with R 
+... | (app⟶ps ε⋆ (var⟶ps r1→x) r2→Z) rewrite var∈psNF r2→Z = contra where 
+  contra : ⊥  
+  contra with ⟶w⋆-WHNF (⟶psvar (⟶s⊆⟶ps Y'→Z)) Y'→xt1 (λ {u (appL⟶w (red⟶w ()))})
+  ... | red⟶w () ,⋆ c
+... | (app⟶ps (W3 ,⋆ Ws) (var⟶ps r1→x) r2→Z) rewrite ⟶w-unique-tgt W3 (appL⟶w (bind⟶w (io var SI) (map⟶w i W0)))
+  = SI-FPC-mix Y' Z Y'→Z (app⟶ps Y'→xt1 (var⟶ps ε⋆) t1→Z) (app⟶ps Ws (var⟶ps r1→x) r2→Z)
+SI-FPC-mix .(app s1 t1) .(app s2 t2) (app⟶s {s1 = s1} {s2} {t1} {t2} s1→s2 t1→t2) = {! !}
+
+SI-FPC-ps : ∀ {X} (Y Z : Λ (↑ X)) → app (Λ→i Y [ SI ]ₒ) (var o) ⟶ps app (var o) Z →
+                   Y ⟶ps app (var o) Z → Y ⟶ps Z → ⊥ 
+SI-FPC-ps Y Z Y[δ]x→xZ Y→xZ (var⟶ps {x = y} Y→y) 
+  with ⟶ps\⟶w⋆ Y→xZ Y→y
+... | u ,, (appL⟶w (red⟶w ()) ,⋆ xZ→u) , var⟶ps ε⋆
+... | u ,, xZ→u , var⟶ps (red⟶w () ,⋆ x₁)
+... | u ,, xZ→u , app⟶ps (red⟶w () ,⋆ y→s1t1) y→xZ1 y→xZ2
+... | u ,, xZ→u , abs⟶ps (red⟶w () ,⋆ x₁) y→xZ 
+SI-FPC-ps Y Z Y[δ]x→xZ (app⟶ps W (var⟶ps s1→x) Y→xZ2) (abs⟶ps V Y→Z)
+  with ⟶w⋆-TP V W 
+... | in1 (U ,⋆ _) = abs⊆WHNF _ U
+... | in2 (s1t1→y ,⋆ y→lr1)
+  with ⟶w⋆-WHNF (s1t1→y ,⋆ ε⋆) (appL⟶w⋆ s1→x) (λ { u (appL⟶w (red⟶w ())) })
+... | y→xt1
+  with ⟶w⋆-TP y→lr1 y→xt1
+... | in1 (red⟶w () ,⋆ x₁)
+... | in2 (appL⟶w (red⟶w ()) ,⋆ x₁)
+SI-FPC-ps Y .(app s2 t2) Y[δ]x→xZ Y→xZ (app⟶ps {s1 = s1} {s2} {t1} {t2} W s1→s2 t1→t2) = ?
 {-
+SI-FPC-ps Y Z Y[δ]x→xZ (app⟶ps ε⋆ (var⟶ps ε⋆) Y→xZ₁) (app⟶ps {s1 = s1} {s2} {t1} {t2} ε⋆ s1→s2 t1→t2) rewrite var∈psNF s1→s2
+  with Y[δ]x→xZ 
+... | app⟶ps ε⋆ c (app⟶ps (x ,⋆ x₁) c₁ c₂) = var⊆WHNF _ x
+... | app⟶ps (appL⟶w (appL⟶w x) ,⋆ x₁) c c₁ = var⊆WHNF _ x
+SI-FPC-ps Y Z Y[δ]x→xZ (app⟶ps (_,⋆_ {y = v} s1t1→v v→xt3) (var⟶ps ε⋆) Y→xZ₁) (app⟶ps {s1 = s1} {s2} {t1} {t2} ε⋆ s1→s2 t1→t2) = {!  !}
+SI-FPC-ps Y Z Y[δ]x→xZ (app⟶ps Y→s3t3 (var⟶ps (x ,⋆ s3→x)) Y→xZ₁) (app⟶ps {s1 = s1} {s2} {t1} {t2} ε⋆ s1→s2 t1→t2) = {! !}
+SI-FPC-ps Y Z (app⟶ps {s1 = v1} {v2} W0 (var⟶ps v1→x) v2→s2t2) (app⟶ps {s1 = s3} {t1 = t3} Y→s3t3 (var⟶ps s3→x) t3→s2t2) (app⟶ps {s1 = s1} {s2} {t1} {t2} (_,⋆_ {y = u} W Ws) s1→s2 t1→t2)
+  = SI-FPC-ps u Z R1 R2 (app⟶ps Ws s1→s2 t1→t2) where 
+    u→xt3 : u ⟶w⋆ app (var o) t3  
+    u→xt3 = ⟶w⋆-WHNF (W ,⋆ ε⋆) (Y→s3t3 ⋆!⋆ appL⟶w⋆ s3→x) (λ { u (appL⟶w (red⟶w ())) })
+    R0 : app (Λ→i Y [ SI ]ₒ) (var o) ⟶w⋆ app (Λ→i u [ SI ]ₒ) (var o)
+    R0 = appL⟶w⋆ (bind⟶w⋆ (io var SI) (map⟶w⋆ i (W ,⋆ ε⋆)))
+    R1 : app (Λ→i u [ SI ]ₒ) (var o) ⟶ps app (var o) (app s2 t2)
+    R1 = app⟶ps (⟶w⋆-WHNF R0 (W0 ⋆!⋆ appL⟶w⋆ v1→x) λ { u (appL⟶w (red⟶w ())) }) (var⟶ps ε⋆) v2→s2t2
+    R2 : u ⟶ps app (var o) (app s2 t2)
+    R2 = app⟶ps u→xt3 (var⟶ps ε⋆) t3→s2t2
+-}
+
+{-  with ⟶w⋆-WHNF W (Y→s3t3 ⋆!⋆ appL⟶w⋆ s3→x) (λ { u (appL⟶w (red⟶w ()))})
+... | s1t1→xt3 = {! !}
+-}
+{-
+-- SI-FPC-ps (var x) Z Y[δ]→xZ Y→xZ (app⟶ps {s1 = s1} {s2} {t1} {t2} (x→y ,⋆ Y→s1t1) s1→s2 t1→t2) = var⊆WHNF _ x→y
+-- SI-FPC-ps (abs Y0) Z Y[δ]→xZ Y→xZ (app⟶ps {s1 = s1} {s2} {t1} {t2} (lY0→y ,⋆ Y→s1t1) s1→s2 t1→t2) = abs⊆WHNF _ lY0→y
+-- SI-FPC-ps (app Y1 Y2) Z Y[δ]→xZ Y→xZ (app⟶ps {s1 = s1} {s2} {t1} {t2} Y→s1t1 s1→s2 t1→t2) = {! !}
+-}
+{-
+contr Y[δ]→xZ 
+  where 
+  s1t1→x$s2t2 : app s1 t1 ⟶w⋆ app (var o) (app s2 t2)
+  s1t1→x$s2t2 = {!  !}
+  contr : ¬ (Λ→i Y [ SI ]ₒ) ⟶ps app (var o) Z 
+  contr R = ?
+-}  
+
+
+{-
+-- why do we even need t1 and t2 here???
 SI-FPCx-lemma : ∀ {X} {s1 t1 s2 t2 : Λ (↑ X)} {Y}
                   → s1 ⟶s t1 → s2 ⟶s t2 → app s1 s2 [ SI ]ₒ ⟶w Y 
                   → s1 ≡ var o ⊔ Σ[ t ∈ Λ (↑ X) ] (app s1 s2 ⟶w t × Y ≡ t [ SI ]ₒ)
-SI-FPCx-lemma = {!  !}
+SI-FPCx-lemma {X} {var y} {t1} {s2} {t2} (red⟶s (red⟶w ()) s1t1) s2t2 (red⟶w x)
+SI-FPCx-lemma {X} {var o} {t1} {s2} {t2} var⟶s s2t2 (red⟶w x) = in1 refl
+SI-FPCx-lemma {X} {abs s1} {t1} {s2} {t2} s1t1 s2t2 (red⟶w (redex refl)) 
+  = in2 (s1 [ s2 ]ₒ ,, red⟶w (redex refl) , ~ (subst-lemma s1 s2 (io var SI)))
+SI-FPCx-lemma {X} {var (i x)} {t1} {s2} {t2} s1t1 s2t2 (appL⟶w (red⟶w ()))
+SI-FPCx-lemma {X} {var o} {t1} {s2} {t2} s1t1 s2t2 (appL⟶w s12dY) = in1 refl
+SI-FPCx-lemma {X} {abs s1} {t1} {s2} {t2} s1t1 s2t2 (appL⟶w (red⟶w ()))
+SI-FPCx-lemma {X} {app s1 s3} {t1} {s2} {t2} s1t1 s2t2 (appL⟶w {t = u} s12dY)
+--  with SI-FPCx-lemma {X} {s1} 
+  = {! !}
 
-SI-FPCx : ∀ {X} {Y Z : Λ (↑ X)} → app (Λ→i (Y [ SI ]ₒ)) (var o) ⟶s app (var o) Z → (Y ⟶s Z) → ⊥ 
+-- Actually, it's just wrong.
+SI-FPCx-lemma : ∀ {X} {s t : Λ (↑ X)} {Y} → app s t [ SI ]ₒ ⟶w Y → 
+                      s ≡ var o ⊔ Σ[ u ∈ Λ (↑ X) ] (app s t ⟶w u × Y ≡ u [ SI ]ₒ)
+SI-FPCx-lemma {X} {s} {t} {Y} W = {! !}
+-}
+
+{- 
+-- SI-FPCx : ∀ {X} {Y Z : Λ (↑ X)} → app (Λ→i (Y [ SI ]ₒ)) (var o) ⟶s app (var o) Z → (Y ⟶s Z) → ⊥ 
 SI-FPCx {X} {Y} {Z} (app⟶s R1 R2) Y→Z = o∉Λ→i R1
 SI-FPCx {X} {Y} {Z} (red⟶s W1 R) (red⟶s W2 Y→Z) 
   rewrite ⟶w-unique-tgt W1 (appL⟶w (map⟶w i (bind⟶w (io var SI) W2)))
@@ -257,16 +286,18 @@ SI-FPCx {X} {Y} {Z} (red⟶s W1 R) (red⟶s W2 Y→Z)
 SI-FPCx {X} {Y} {Z} (red⟶s (appL⟶w (red⟶w ())) R) (var⟶s {x = i x})
 SI-FPCx {X} {Y} {Z} (red⟶s (red⟶w (redex refl)) (red⟶s (red⟶w ()) R)) (var⟶s {x = o})
 SI-FPCx {X} {Y} {Z} (red⟶s (appL⟶w (red⟶w ())) R) (var⟶s {x = o})
-SI-FPCx {X} {Y} {Z} (red⟶s (red⟶w (redex e)) R) (abs⟶s Y→Z) = {! !}
+SI-FPCx {X} {Y} {Z} (red⟶s (red⟶w (redex refl)) R) (abs⟶s {r1} {r2} Y→Z)
+  rewrite top-var {r = r1 [ lift (io var SI) ]} = {!  !} -- this is solvable; solution is Y=Z=λy.y(xy)
 SI-FPCx {X} {Y} {Z} (red⟶s (appL⟶w (red⟶w ())) R) (abs⟶s Y→Z)
 SI-FPCx {X} {Y} {app Z1 Z2} (red⟶s (appL⟶w {t = t} W) R) (app⟶s {s1 = s1} {t1 = t1} Y→Z1 Y→Z2) 
   with unmap⟶w i W 
-... | Y1 ,, W1 , refl 
-  with SI-FPCx-lemma Y→Z1 Y→Z2 W1 
-... | in1 refl = {!  !}
-... | in2 (s3 ,, s1s2→s3 , refl) = SI-FPCx {Y = s3} R {! !}
+... | Y1 ,, W1 , refl = {!  !}
+--   with SI-FPCx-lemma Y→Z1 Y→Z2 W1 
+-- ... | in1 refl = {!  !}
+-- ... | in2 (s3 ,, s1s2→s3 , refl) = SI-FPCx {Y = s3} R {! !}
 -}
 
+{-
 SI-FPCx : ∀ {X} {Y Z : Λ (↑ X)} → (Y ⟶s Z) → app (Λ→i (Y [ SI ]ₒ)) (var o) ⟶s app (var o) Z → ⊥ 
 SI-FPCx {X} {var (i x)} {Z} (red⟶s (red⟶w ()) R2) _
 SI-FPCx {X} {var (i x)} {Z} var⟶s (red⟶s (appL⟶w (red⟶w ())) R1) 
@@ -280,6 +311,7 @@ SI-FPCx {X} {abs Y} {Z} R2 (app⟶s R1 R3) = o∉Λ→i R1
 SI-FPCx {X} {app Y1 Y2} {Z} (red⟶s x R1) R2 = {! !}  -- doable 
 SI-FPCx {X} {app Y1 Y2} {Z} (app⟶s R1 R3) (app⟶s R2 (red⟶s (red⟶w ()) R4))
 SI-FPCx {X} {app Y1 Y2} {.(app Z1 Z2)} (app⟶s {s2 = Z1} {t2 = Z2} R1 R3) (red⟶s {s = Z} W R) = {! !}  -- wtf?
+-}
 
 {-
 SI-FPCx : ∀ {X} {Y0 Z0 : Λ (↑ X)} → 

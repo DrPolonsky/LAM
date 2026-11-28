@@ -400,6 +400,49 @@ var→w {X} {s} {x} var⟶s = ε⋆
 ⟶sNF : ∀ {X} {s t : Λ X} → s ⟶s t → s ∈ NF → t ≡ s
 ⟶sNF s→t s∈NF = ⟶β⋆NF (⟶s⊆⟶β⋆ _ _ s→t) s∈NF
 
+module PrefixStandardReduction where 
+
+  data _⟶ps_ {X} : Λ X → Λ X → Set where 
+    var⟶ps : ∀ {s x} → s ⟶w⋆ var x → s ⟶ps var x 
+    app⟶ps : ∀ {s s1 s2 t1 t2} → s ⟶w⋆ app s1 t1 →
+               s1 ⟶ps s2 → t1 ⟶ps t2 → s ⟶ps app s2 t2 
+    abs⟶ps : ∀ {s r1 r2} → s ⟶w⋆ abs r1 → r1 ⟶ps r2 → s ⟶ps abs r2 
+
+  ⟶s⊆⟶ps : ∀ {X} {s t : Λ X} → s ⟶s t → s ⟶ps t 
+  ⟶s⊆⟶ps {t = var x} (red⟶s W s→t) = var⟶ps (W ,⋆ var→w s→t)
+  ⟶s⊆⟶ps {t = app t1 t2} (red⟶s W s→t) with ⟶s⊆⟶ps s→t 
+  ... | app⟶ps s→s1s2 s1→t1 s2→t2 = app⟶ps (W ,⋆ s→s1s2) s1→t1 s2→t2
+  ⟶s⊆⟶ps {t = abs t} (red⟶s W s→t) with ⟶s⊆⟶ps s→t 
+  ... | abs⟶ps s→r1 r1→r2 = abs⟶ps (W ,⋆ s→r1) r1→r2
+  ⟶s⊆⟶ps var⟶s = var⟶ps ε⋆
+  ⟶s⊆⟶ps {s = app s1 s2} {t = app t1 t2} (app⟶s s1→t1 s2→t2) =
+    app⟶ps ε⋆ (⟶s⊆⟶ps s1→t1) (⟶s⊆⟶ps s2→t2)
+  ⟶s⊆⟶ps {t = t} (abs⟶s s→t) = abs⟶ps ε⋆ (⟶s⊆⟶ps s→t)
+
+  ⟶ps⊆⟶s : ∀ {X} {s t : Λ X} → s ⟶ps t → s ⟶s t 
+  ⟶ps⊆⟶s (var⟶ps W) = ⟶w⋆!⟶s W refl⟶s
+  ⟶ps⊆⟶s (app⟶ps W s→t s→u) = ⟶w⋆!⟶s W (app⟶s (⟶ps⊆⟶s s→t) (⟶ps⊆⟶s s→u))
+  ⟶ps⊆⟶s (abs⟶ps W s→t) = ⟶w⋆!⟶s W (abs⟶s (⟶ps⊆⟶s s→t))
+
+open PrefixStandardReduction public 
+
+module WeakInternalReduction where 
+
+  open import LambdaPredicates 
+
+  data _⟶wi_ {X} : Λ X → Λ X → Set where 
+    reds⟶wi : ∀ {s t : Λ X} (s' : Λ X) → s ⟶w⋆ s' →  Λ^𝓡 _⟶wi_ s' t → s ⟶wi t 
+
+  ⟶wi⊆⟶ps : ∀ {X} → _⟶wi_ {X} ⊆ _⟶ps_ {X} 
+  ⟶wi⊆⟶ps s t (reds⟶wi (var x) s→s' var𝓡) = var⟶ps s→s'
+  ⟶wi⊆⟶ps s t (reds⟶wi (app s1 s2) s→s1s2 (app𝓡 s1t1 s2t2)) = app⟶ps s→s1s2 (⟶wi⊆⟶ps s1 _ s1t1) (⟶wi⊆⟶ps s2 _ s2t2)
+  ⟶wi⊆⟶ps s t (reds⟶wi (abs s0) s→s0 (abs𝓡 s0→s1)) = abs⟶ps s→s0 (⟶wi⊆⟶ps s0 _ s0→s1)
+
+  ⟶ps⊆⟶wi : ∀ {X} → _⟶ps_ {X} ⊆ _⟶wi_ {X}
+  ⟶ps⊆⟶wi s t (var⟶ps {x = x} s→x) = reds⟶wi (var x) s→x var𝓡
+  ⟶ps⊆⟶wi s t (app⟶ps s→s1s2 s1→t1 s2→t2) = reds⟶wi (app _ _) s→s1s2 (app𝓡 (⟶ps⊆⟶wi _ _ s1→t1) (⟶ps⊆⟶wi _ _ s2→t2))
+  ⟶ps⊆⟶wi s t (abs⟶ps s→λr r→r') = reds⟶wi (abs _) s→λr (abs𝓡 (⟶ps⊆⟶wi _ _ r→r'))
+
 {-
 bindCong : ∀ (R : (∀ {X} → 𝓡Λ X)) → isCong R
              → ∀ {X Y : Set} → (f g : X → Λ Y) → (∀ x → R (f x) (g x))

@@ -201,4 +201,10 @@ bind-map s t f = bind-nat₂ {f = io var t} {f} !≅! s
 -- bind-nat₂ : ∀ {X Y Z : Set} {f : X → Λ Y} {g : Y → Z} {h}
 --               → h ≅ Λ→ g ∘ f → bind h ≅ Λ→ g ∘ bind f
 
+top-var : ∀ {X} {r : Λ (↑ X)} → Λ→ (↑→ i) r [ var o ]ₒ ≡ r 
+top-var {r = r} = bind-nat₁ {f = ↑→ i} {io var (var o)} {var} e r ~! bind-unit0 r
+  where e = io𝓟 _ (λ x → refl) refl
+
 -- The End
+-- bind-nat₁ : ∀ {X Y Z : Set} {f : X → Y} {g : Y → Λ Z} {h}
+--               → h ≅ g ∘ f → bind h ≅ bind g ∘ Λ→ f
