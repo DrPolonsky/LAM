@@ -326,6 +326,10 @@ appR⟶β⋆ (s0 ,⋆ s12) t = appR⟶β s0 ,⋆ appR⟶β⋆ s12 t
 ⟶w⋆!⟶s ε⋆ t→u = t→u
 ⟶w⋆!⟶s (s0→s ,⋆ s→t) t→u = red⟶s s0→s (⟶w⋆!⟶s s→t t→u)
 
+⟶s!⟶w⋆ : ∀ {X} {t1 t2 t3 : Λ X} → (t1 ⟶s t2) → (t2 ⟶w⋆ t3) → (t1 ⟶s t3)
+⟶s!⟶w⋆ R1 ε⋆ = R1
+⟶s!⟶w⋆ R1 (W ,⋆ R2) = ⟶s!⟶w⋆ (⟶s!⟶w R1 W) R2
+
 ⟶s⊆⟶β⋆ : ∀ {X} → _⟶s_ {X} ⊆ _⟶β⋆_ {X}
 ⟶s⊆⟶β⋆ s t (red⟶s W st) = ⟶w⊆⟶β W ,⋆ ⟶s⊆⟶β⋆ _ _ st
 ⟶s⊆⟶β⋆ (var _) (var _) var⟶s = ε⋆

@@ -17,6 +17,10 @@ var⊆WHNF u (red⟶w ())
 abs⊆WHNF : ∀ {X} {r : Λ (↑ X)} → abs r ∈ WHNF 
 abs⊆WHNF u (red⟶w ())
 
+appvar⊆WHNF : ∀ {X} {x : X} {t : Λ X} → app (var x) t  ∈ WHNF 
+appvar⊆WHNF u (red⟶w ())
+appvar⊆WHNF u (appL⟶w (red⟶w ()))
+
 WHNF↓s⊆WHNF : ∀ {X} {s t : Λ X} → s ⟶s t → s ∈ WHNF → t ∈ WHNF 
 WHNF↓s⊆WHNF s→t s∈W u (red⟶w (redex e)) with s→t 
 ... | red⟶s {s = s'} s→s' s'→rdx = s∈W s' s→s'
