@@ -141,7 +141,9 @@ $p$ such that for all $q$, $p =_E q + r$ for some $r$.
   We write $\highring$ for the set of high elements of $(\nat[X]/E,+)$.
 \end{notn}
 
-Fiore--Leinster identified a small set of sufficient conditions ensuring that high elements exist, and characterized such elements when they do. Their work was done in a context where $X = \setof{x}$ was a singleton, and $E$ was a single equation. \cite{FL2002} show that $\nat[x]/E$ contains high elements iff (1) $x \ge 1$, (2) $x \ge x^2$, and (3) $2x \ge x$. In fact, it is easy to see that these are equivalent to: 
+Fiore--Leinster identified a small set of sufficient conditions ensuring that high elements exist, and characterized such elements when they do.
+Their work was done in a context where $X = \setof{x}$ was a singleton, and $E$ was a single equation.
+\cite{FL2002} show that $\nat[x]/E$ contains high elements iff (1) $x \ge 1$, (2) $x \ge x^2$, and (3) $x \ge 2x$. In fact, it is easy to see that these are equivalent to: 
 \begin{itemize}
   \item $x \ge 2$
   \item $x \ge x^2$
@@ -626,6 +628,20 @@ It therefore suffices to decide the latter, and this can be achieved as follows.
 
 \section{Characterizing the high elements}
 
+In order to extend Fiore and Leinster's analysis to multiple variables, 
+we need a set of conditions ensuring the existence of high elements in $\nat[X]/E$.
+Asserting their conditions on each variable individually is sufficient for existence, 
+but is very restrictive, and doesn't address the question of which elements are high in the first place.
+Instead, we will show that the first two conditions, considered separately for each variable, 
+suffice to classify the high elements.  We will also give an effective procedure for determining when these conditions are met. 
+
+\begin{dfn} Let $x \in X$.
+  \begin{enumerate}
+    \item $x$ is \emph{nullable}, written $x \in \nullX$, if $x \not \gtE 1$.
+    \item $x$ is \emph{compactible} if $x \gtE x^2$.
+\end{enumerate}
+\end{dfn}
+
 
 \subsection{The nullable elements}
 
@@ -647,15 +663,6 @@ As a datatype definition, this system results in $x$ being the unit type and $y$
 \end{expl}
 
 Our first step is therefore to characterize such elements.
-
-\begin{dfn}
-  $x \in X$ is \emph{nullable} if there does \emph{not} exist $q$ such that
-  $x =_E q + 1$.
-
-  That is, $x$ is nullable if $x \not \gtE 1$.
-
-  We denote by $\nullX$ the set of all nullable elements of $X$.
-\end{dfn}
 
 \begin{prop}
   $x \gtE \const 1 \implies x \cov \const 1$.
