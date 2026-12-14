@@ -393,6 +393,8 @@ First we record an auxiliary lemma about the covering relation.
 \begin{prop}
   \label{p:cov2} Let $m$ be a monomial.
   \[\prod x_i \cov m \iff m = \prod m_i \text{ and }\ \forall i. x_i \cov m_i\]
+  Moreover, the length of a given reduction $\prod x_i \thra m + q$ is 
+  bounded by the sum of the reductions $x_i \thra m_i + q_i$.
 \end{prop}
 
 \begin{proof}
@@ -401,10 +403,11 @@ The converse is trivial because $\cov$ is a congruence.
 The forward direction is proved by induction on $\prod x_i \thra m + q$.
 
 The base case is only possible when $q = 0$ and $m = \prod x_i$. Then $m_i = x_i$ and $x_i \cov m_i$ by reflexivity.
+The length of all reductions here is 0.
 
 We now consider the inductive step. Suppose $\prod x_i \lra p \thra m + q$.
 
-Then $p = p_{x_j} \times \prod_{i \neq j} x_i$ for some $j$.
+Then $p = p_{y} \times \prod_{x_i \neq y} x_i$ for some $y$.
 
 To ease the notation, let us write $m_{\neq j} = \prod_{i \neq j} x_i$.
 
@@ -1095,21 +1098,35 @@ No. This should be a theorem + notational convention.}
     By Lemma \ref{l:sse-mon-cov}, $m_0 \cov b$. Hence $m_0 \cov m$.
 
     $(\RA)$ 
-    Let $m = \prod_{i = 1}^k v_i$ be a high monomial.
+    Let $m = \prod_{i = 1}^k v_i$ be a high monomial, and write $V_0 = \setof{v_i | 1 \le i \le k}$ for the set of variables of $m$.
 
-    Let $V_0 = \setof{v_i | 1 \le i \le k}$ be the set of variables in $m$.
+    \hired{Observe that $V_0$ is a basis by Lemma \ref{l:path-covers}, since $m$ covers every variable, and thus by Proposition \ref{p:cov2},
+    each variable $x \in X$ is covered by some variable in $V_0$.}
 
-    We define a function $f : V_0 \to V_0$ as follows. 
-    Given $v \in V_0$, note that $m \cov v^{k+1}$, as $m$ is high.
-    By Proposition \ref{p:cov2} and the Pigeonhole principle, there must exist a $w \in V_0$ such that $w \cov v^{2}$.
-    Let $f(v)$ be defined by choosing such a $w$.
+    We define a function $f : X \to V_0$ as follows. 
+    Given $x \in X$, note that $m \cov x^{k+1}$, as $m$ is high.
+    By Proposition \ref{p:cov2} and the Pigeonhole principle, there must exist a $v \in V_0$ such that $v \cov x^{2}$.
+    Let $f(x)$ be defined by choosing such a $v$.
+
+    Note that $f(x) \cov x$. We claim that if $V \sse X$ is a basis, then so is $f[V]$.
+
+    Indeed, given $x \in X$, $x \in v \downarrow_G$ for some $v \in V$. By Lemma \ref{l:path-covers}, 
+    also $x \in f(v) \downarrow_G$.  Since $x$ was arbitrary, $f[V]$ is a basis.
+    By induction, so is $f^l[V]$ for $l \ge 1$.
 
     For $n \ge 0$, let $V_{n+1} = f[V_n]$. Note that $V_{n+1} \sse V_n$.  Since all $V_n$ are finite, 
     there exists $N$ such that $V_{N+1} = V_N$.
 
-    Then $f \rightharpoonup V_N$, the restriction of $f$ to $V_N$, is a bijection.
+    Then $f \upharpoonright V_N$, the restriction of $f$ to $V_N$, is a bijection.
 
-    We claim that $V_N$ is a basis, and every element of $V_N$ is compactible.  This follows by the following sequence of claims.
+    We claim that $V_N$ is a basis, and every element of $V_N$ is compactible.
+    %This follows by the following sequence of claims.
+
+    That $V_N$ is a basis follows from the fact that $X$ is, and that $f$ and $f^N$ preserve them.
+
+    It remains to check that each $v \in V_N$ is compactible. Since $f^N$ is a bijection, we have 
+    $v = f^{N \cdot l}(v)$ for some $l \ge 1$.  Hence $v = f^{N \cdot l}(v) \cov f^N(v) \cov f(v) \cov v^2$ 
+    by definition of $f$.
 
     \begin{enumerate}
     \item By construction, $f(v) \cov v^2$
