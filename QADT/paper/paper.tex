@@ -547,6 +547,108 @@ Let $\Xsc = \setof{x \in X \mid x \text{ is recurrent}}$.
 \end{proof}
 
 \subsection{Inductive characterization of variables covering a monomial}
+
+\subsubsection{new branch}
+
+\begin{dfn}
+  The class of \emph{non-nullable variables} is defined inductively by: 
+  \[
+    \AXC{$\bone \in p_x$}
+    \UIC{$x \in X^\ge_1$}
+    \DP 
+  \]
+\end{dfn}
+
+\newcommand{\cmon}[1]{\mathsf{Cov}\left({#1}\right)}
+
+Proposal: add the following rule: 
+  \[
+  \AXC{$\phantom{\cmon{m_j}}$}
+  \RL{Var}
+  \UIC{$x \in \cmon{x}$}
+  \DP
+  \qquad 
+  \AXC{$p_x = p' + m'$}
+  \AXC{$m' \in \cmon m$}
+  \RL{Step}
+  \BIC{$x \in \cmon{m}$}
+  \DP
+  \qquad 
+  \AXC{$\forall i. x_i \in \cmon {m_i}$}
+  \RL{Prod}
+  \UIC{$\prod x_i \in \cmon{\prod m_i}$}
+  \DP
+\]
+
+Notice that, if $m' \in \cmon m$ and $m'$ is not a variable, then the last rule used in the derivation of 
+$m' \in \cmon m$ \emph{must} be the product rule.  Hence, for non-variable $m'$, any proof of $m' \in \cmon m$ 
+arises from a family of proofs $\setof{x_i \in \cmon{m_i}}$ where $m' = \prod x_i$.
+
+The relation $R(m_1,m_2) = m_1 \in \cmon{m_2}$ is reflexive because of Var and Prod rules.
+
+\begin{lemma} The relation thus defined is: 
+\begin{enumerate}
+\item Reflexive 
+\item Transitive 
+\item Is a congruence 
+\end{enumerate}
+
+\begin{lemma} Let $m_0, m_1, m_2, m_3 \in \monoX$.
+\begin{enumerate}
+  \item $m_0 \in \cmon {m_1}, m_0' \in \cmon {m_1'} \implies m_0m_1 \in \cmon {m_0'm_1'}$
+  \item $m_0 \in \cmon {m_1}, m_1 \in \cmon {m_2} \implies m_0 \in \cmon {m_2}$
+  \item $m_0 \in \cmon {m_1}, m_1 m_2 \in \cmon{m_3} \implies m_0 m_2 \in \cmon{m_3}$
+  \end{enumerate}
+\end{lemma}
+\begin{proof}  Let $m_0, m_1, m_2$ be given.
+\begin{enumerate}
+  \item Congruence
+  \item Transitivity 
+  We proceed by induction on $m_0 \in \cmon{m_1}$.
+  \begin{description}
+    \item[Var] If $m_0 = m_1 = x$, then the second hypothesis and the conclusion are the same term.
+    \item[Step] If $m_0 = x$, $p_x = p' + m'$, and $m' \in \cmon{m_1}$, then 
+    applying the induction hypothesis to the latter fact yields $m' \in \cmon m_2$.
+
+    By the Step rule, $m_0 \in \cmon m_2$.
+    \item[Prod] Suppose $m_0 = \prod x_i, m_1 = \prod m_i^1$, and $x_i \in \cmon {m_i^1}$ for each $i$.
+    Then also $\prod m_i^1 \in \cmon {m_2}$. 
+
+    By the observation preceding this lemma \hired{ref?}, for each $i$, we can write 
+    $m_i^1 = \prod y_{i,j}$, and the proof $m_i^1 \in \cmon{m_2}$ decomposes as a family  
+    \[ \prod_i \prod_j y_{i,j} \in \cmon{m_2}, m_2 = \prod_{i,j} m^2_{i,j}, \forall i, j. y_{i,j} \in \cmon{m^2_{i,j}} \]
+
+    By induction hypothesis, $x_i \in \cmon{\prod_j{m^2_{i,j}}}$. Hence by the product rule, 
+    \[ m_0 = \prod x_i \in \cmon{\prod_{i,j} m^2_{i,j}} = \cmon{m_2} \]
+  \end{description}
+\  \item By 1 and 2.
+\end{enumerate}
+end{proof}
+
+\begin{prop}
+  For any monomials $m', m$, $m' \cov m \iff m' \in \cmon{m}$.
+\end{prop}
+
+\begin{proof}
+  Converse; still trivial.
+
+  Forward direction: 
+
+  Base case: Reflexivity. 
+
+  Suppose $m' \cov m$ by $m' = x \cdot m_0$, $x \lra p_x$, $m_0 \cdot p_x \thra m + q$.
+
+  By Proposition \ref{p:sum-red}, there exists a monomial $m_1$, such that $p_x = m_1 + p'$, and 
+  $m_0 m_1 \thra m + r$, and $m_0 \cdot p' \thra q'$, where $q = r + q'$.
+
+  By IH on $m_0 m_1 \thra m + r$, we have $m_0 m_1 \in \cmon m$. 
+
+  We consider the possible shapes of the derivation of $m_0 m_1 \in \cmon m$.
+\end{proof}
+
+
+\subsubsection{old branch}
+
 \begin{dfn}
   For any monomial $m$, we inductively define a set $\Xmon{m} \sse X$
   that characterizes those variables $x$ that can generate the monomial $m$ by unfolding reductions.
@@ -566,12 +668,6 @@ Let $\Xsc = \setof{x \in X \mid x \text{ is recurrent}}$.
   \DP
   \]
 \end{dfn}
-
-Proposal: add the following rule: 
-\begin{prooftree}
-  \AXC{$\forall i. x_i \in X^\ge_{m_i}$}
-  \UIC{$\prod x_i \in X^\ge_{\pi m_i}$}
-\end{prooftree}
 
 \begin{prop}
   \label{p:cov1}
