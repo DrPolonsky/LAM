@@ -567,6 +567,12 @@ Let $\Xsc = \setof{x \in X \mid x \text{ is recurrent}}$.
   \]
 \end{dfn}
 
+Proposal: add the following rule: 
+\begin{prooftree}
+  \AXC{$\forall i. x_i \in X^\ge_{m_i}$}
+  \UIC{$\prod x_i \in X^\ge_{\pi m_i}$}
+\end{prooftree}
+
 \begin{prop}
   \label{p:cov1}
   $x \cov m \iff x \in \Xmon{m}$
@@ -820,6 +826,11 @@ containing $x$.
   \end{itemize}
 \end{dfn}
 
+\begin{prop} If $V \sse \downg{W}$, then $\downg{V} \sse \downg{W}$. \label{p:downg}
+\end{prop}
+\begin{proof} Trivial.
+\end{proof}
+
 \begin{lemma} \label{l:path-covers}
     For $x,z \in X$, $z \in \downg{x}$ iff $x \cov z$.
 \end{lemma}
@@ -858,7 +869,18 @@ So $z \in \downg{y}$.
 Since $y$ occurs in $p_x$, there is an edge from $x$ to $y$ in $G$ and $z \in \downg{x}$.
 \end{proof}
 
+\begin{cor} Let $V, W \sse X$, and suppose that for each $v \in V$ there exists $w \in W$ such that $w \cov v$.
+  If $V$ is a basis, then so is $W$. \label{c:basis}.
+\end{cor}
+  \begin{proof}
+    By the lemma above, $v \in \downg{W}$ for each $v \in V$.
 
+    That is, $V \sse \downg{W}$.
+
+    By Proposition \ref{p:downg}, $\downg{V} \sse \downg{W}$.
+
+    Since $V$ is a basis, $X \sse \downg{V} \sse \downg{W}$, hence $W$ is a basis as well.
+  \end{proof}
 
 \subsection{Cyclic variables}
 It would therefore help our analysis to restrict attention to the subsystem of
@@ -1060,14 +1082,10 @@ No. This should be a theorem + notational convention.}
 
     \item
     $(\LA)$
-    Suppose $p = m + q$ and $m$ is high.
+    Suppose $p = m + p'$ and $m$ is high.
 
-    Let $p'$ be given. Since $m$ is high, $m \gtE p'$.
+    For any $q$, $p \ge_E m \ge_E q$, whence $p \ge_E q$ and $p$ is high.
 
-    Let $r$ be such that $m =_E p' + r$.
-
-    Then $p =_E p' + r + q$ and $p \gtE p'$.
-    
     $(\RA)$
     Let $p = \sum_{i \in I} s_i$ be a high polynomial, where each $s_i$ is a monomial.  By Lemma \ref{l:high}.\ref{l:high3}, a high monomial $m$ exists.  Because $p$ is high,
     \[ p \gtE m \]
@@ -1080,16 +1098,16 @@ No. This should be a theorem + notational convention.}
 
     \item 
     $(\LA)$
-    Suppose $m_0 = m_0' \cdot \prod {v_i}$, and $B = \setof{v_1,\dots,v_k}$ is a basis for the graph.
+    Suppose $m_0 = m_0' \cdot \prod {v_i}$, and $B = \setof{v_1,\dots,v_k}$ is a basis for the graph, 
+    with each $v_i \in B$ compactible.
 
     By Lemma \ref{l:high}.\ref{l:high2}, it suffices to show that $m_0 \cov m$ for any monomial $m$.
 
-    Let $m = \prod_{j = 1}^l x_j$.
+    Let $m = \prod_{j = 1}^l x_j$, and $b = \prod B$.
 
-    Since $B$ is a basis, $x_j \in \downg{B}$.  By Lemma \ref{l:path-covers} and \ref{l:sse-mon-cov}, 
-        $b \cov x_j$ for each $j$.
+    Since $B$ is a basis, each $x_j \in \downg{B}$.
 
-    Then $b^l \cov m = \prod x_j$.
+    By Lemma \ref{l:path-covers} and \ref{l:sse-mon-cov}, $b \cov x_j$ for each $j$. Hence $b^l \cov \prod_{j = 1}^l x_j$.
 
     By Proposition \ref{p:compact-n}, $v_i \cov v_i^l$ for each $v_i \in B$.  So $b \cov b^l$.
 
@@ -1098,51 +1116,32 @@ No. This should be a theorem + notational convention.}
     By Lemma \ref{l:sse-mon-cov}, $m_0 \cov b$. Hence $m_0 \cov m$.
 
     $(\RA)$ 
-    Let $m = \prod_{i = 1}^k v_i$ be a high monomial, and write $V_0 = \setof{v_i | 1 \le i \le k}$ for the set of variables of $m$.
-
-    \hired{Observe that $V_0$ is a basis by Lemma \ref{l:path-covers}, since $m$ covers every variable, and thus by Proposition \ref{p:cov2},
-    each variable $x \in X$ is covered by some variable in $V_0$.}
+    Let $m = \prod_{i = 1}^k v_i$ be a high monomial,
+    and write $V_0 = \setof{v_i | 1 \le i \le k}$ for the set of variables in $m$.
 
     We define a function $f : X \to V_0$ as follows. 
     Given $x \in X$, note that $m \cov x^{k+1}$, as $m$ is high.
     By Proposition \ref{p:cov2} and the Pigeonhole principle, there must exist a $v \in V_0$ such that $v \cov x^{2}$.
     Let $f(x)$ be defined by choosing such a $v$.
 
-    Note that $f(x) \cov x$. We claim that if $V \sse X$ is a basis, then so is $f[V]$.
+    Note that $f(x) \cov x$. By Corollary \ref{c:basis}, if $V \sse X$ is a basis, then so is $f[V]$.
 
-    Indeed, given $x \in X$, $x \in v \downarrow_G$ for some $v \in V$. By Lemma \ref{l:path-covers}, 
-    also $x \in f(v) \downarrow_G$.  Since $x$ was arbitrary, $f[V]$ is a basis.
-    By induction, so is $f^l[V]$ for $l \ge 1$.
+    In particular, $f^n[X]$ is a basis for all $n$.
 
-    For $n \ge 0$, let $V_{n+1} = f[V_n]$. Note that $V_{n+1} \sse V_n$.  Since all $V_n$ are finite, 
-    there exists $N$ such that $V_{N+1} = V_N$.
+    Put $X_0 = X$, and for $n > 0$, let $X_{n+1} = f[X_n]$. Note that $f[X] \sse X$ and thus $X_{n+1} \sse X_n$ for all $n$ by induction.
 
-    Then $f \upharpoonright V_N$, the restriction of $f$ to $V_N$, is a bijection.
+    Since all $X_n$ are finite, there exists $N$ such that $X_{N+1} = X_N$. 
 
-    We claim that $V_N$ is a basis, and every element of $V_N$ is compactible.
-    %This follows by the following sequence of claims.
+    Then $f \upharpoonright X_N$, the restriction of $f$ to $X_N$, is a bijection.
 
-    That $V_N$ is a basis follows from the fact that $X$ is, and that $f$ and $f^N$ preserve them.
+    Also, $X_N = f^N[X]$ is a basis. It remains to show that every element of $X_N$ is compactible.
 
-    It remains to check that each $v \in V_N$ is compactible. Since $f^N$ is a bijection, we have 
-    $v = f^{N \cdot l}(v)$ for some $l \ge 1$.  Hence $v = f^{N \cdot l}(v) \cov f^N(v) \cov f(v) \cov v^2$ 
-    by definition of $f$.
+    Since $f^N$ is a bijection, we have $v = f^{N \cdot l}(v)$ for some $l \ge 1$.  
+    By definition of $f$, we have 
+    \[ v = f^{N \cdot l}(v) \cov f^N(v) \cov f(v) \cov v^2 \]
 
-    \begin{enumerate}
-    \item By construction, $f(v) \cov v^2$
-    \item By Lemma \ref{l:sse-mon-cov}, $f(v) \cov v$.
-    \item By induction, $f^i(v) \cov v$ for all $i \ge 0$.
-    \item When restricted to $V_N$, $f$ is a bijection on a finite set.  For each $v \in V_N$, there thus exists a $l \ge 0$ such that $f^l(f(v)) = v$.
-    \item Combining these facts, we get $v = f^l(f(v)) \cov f(v) \cov v^2$ for each $v \in V_N$.  So elements of $V_N$ are compactible.
-    \item Moreover, for each $v_i \in V_0$, $f^N(v_i) \cov v_i$. 
-    \item Let $u = \prod_{v \in V_N} v$.  Since each $v \in V_N$ is compactible, $u \cov u^k$.
-    \item $u \cov v_i$ for all $i$ by combining the previous two items.
-    \item So $u \cov u^k \cov m$. Thus $u$ is high.
-    \item Now $u \cov x$ for all $x \in X$. 
-    \item By Proposition \ref{p:cov2}, $v \cov x$ for some $v \in V_N$.
-    \item Now $x \in \downg{V_N}$ by Lemma \ref{l:path-covers}.
-    \end{enumerate}        
-    
+    Now $X_N = f[X_N] \sse V_0$ is a set of compactible variables in $m$ forming a basis for $G$.
+
     \item $(\RA)$ Suppose a high polynomial exists in $\nat[X]/E$.
     By part \ref{t:high1}, it contains a high monomial.
     By part \ref{t:high2}, the latter contains a basis of compactible elements.
