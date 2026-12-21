@@ -44,6 +44,7 @@
 \newcommand{\highring}{\mathcal{H}(E)}
 \newcommand{\intsE}{\mathbb{Z}[X]/E}
 \newcommand{\rats}{\mathbb{Q}}
+\newcommand{\icov}{\succeq}
 
 \bibliographystyle{plain}
 
@@ -120,9 +121,9 @@ For our purposes however, it is more convenient to consider each monomial as a p
  \begin{notn}\hfill
    \begin{itemize}
      \item $\monoX$ denotes the set of all expressions of the form $\prod M$, where 
-       $M$ is a multiset of elements of $X$.
+       $M$ is a multiset of elements of $X$. Elements of $\monoX$ will be denoted by $l,m,m',m_{i,j}$, etc.
      \item $\polyX$ denotes the set of all expressions of the form $\sum P$, where 
-       $P$ is a multiset of elements of $\monoX$.
+       $P$ is a multiset of elements of $\monoX$. Elements of $\polyX$ will be denoted by $p,q,r,p',q_i$, etc.
 %     \item $\mone = \prod \emptyset$ is the monomial representing 1.
 %     \item $\mzero = \sum \emptyset$ is the polynomial representing 0.
 %     \item $\const{n} = \sum N$ is the polynomial representing $n$, where $N$ is the multiset containing $n$ copies of $\mone$.
@@ -381,8 +382,104 @@ So $q \thra r \thra u$ and $u \in \downe{p} \cap \downe{q}$. \qedhere
 \end{enumerate}
 \end{dfn}
 
-Note that $\gtE$ and $\cov$ are reflexive, transitive, and are congruences
-with respect to addition and multiplication.
+\begin{prop}
+The relations $\gtE$ and $\cov$ are reflexive, transitive, and are congruences
+with respect to the semiring operations. 
+\end{prop}
+\begin{proof}
+  Trivial.
+\end{proof}
+
+We furthermore introduce an inductive relation on monomials, that will streamline our 
+analysis of the relations above.
+\begin{dfn}
+  Let $l, m \in \monoX$.  We write $l \icov m$ if this fact can be
+  obtained using the inference rules below.
+  \[
+  \AXC{$\phantom{c_1 \icov c_2}$}
+  \RL{Var}
+  \UIC{$x \icov{x}$}
+  \DP
+  \qquad 
+  \AXC{$p_x = p + l$}
+  \AXC{$l \icov m$}
+  \RL{Step}
+  \BIC{$x \icov{m}$}
+  \DP
+  \qquad 
+  \AXC{$\forall i. x_i \icov {m_i}$}
+  \RL{Prod}
+  \UIC{$\prod x_i \icov{\prod m_i}$}
+  \DP
+\]
+\end{dfn}
+
+\begin{rmk} % (Inversion principle of $\icov$ for monomials.)
+\label{r:cov-inv}
+If $m \icov m'$ and $m$ is not a variable, then the last rule used in the derivation of 
+$m \icov m'$ \emph{must} be the product rule.  Hence, \emph{any} proof of $m \icov m'$ 
+arises from a family of proofs $\setof{x_i \icov{m_i'}}_{i \in I}$ where $m = \prod x_i$ and $m' = \prod m_i'$.
+\end{rmk}
+
+\begin{prop}
+The relation $\icov$ is reflexive, transitive, and is a congruence
+with respect to multiplication.
+\end{prop}
+\begin{proof}
+Reflexivity follows for all monomials by the combination of the product rule with the variable rule.
+
+For congruence, given $m_1 \icov m_1'$ and $m_2 \icov m_2'$, we have by Remark \ref{r:cov-inv}, for $j \in \setof{1,2}$:
+\[  m_j = \prod x_{j,i}, \quad
+m_j' = \prod m_{j,i}', \quad \setof{x_{j,i} \icov m_{j,i}' \mid i \in I_j}  \]
+Now $m_1m_2 \icov m_1'm_2'$ follows by applying the product rule to these proofs.
+
+It remains to verify transitivity.
+
+Suppose $m \icov m'$ and $m' \icov m''$. We show $m \icov m''$ by induction on $m \icov m'$.
+
+\begin{description}
+    \item[Var] If $m = m' = x$, then the second hypothesis and the conclusion are the same.
+    \item[Step] If $m = x$, $p_x = p + l$, and $l \icov{m'}$, then 
+    applying the induction hypothesis to the latter fact yields $l \icov m''$.
+
+    By the Step rule, $m \icov m''$.
+    \item[Prod] Suppose $m = \prod x_i, m' = \prod m_i'$, and $x_i \icov {m_i'}$ for each $i$.
+
+    For each $i$, let $m_i' = \prod_j y_{i,j}$.
+
+    By Remark \ref{r:cov-inv}, the proof of $m' = \prod_{i,j} y_{i,j} \icov{m''}$ decomposes as 
+    \[ y_{i,j} \icov{m_{i,j}''}, \quad m'' = \prod_{i,j} m_{i,j}''\]
+    For each $i$, the product rule yields $m_i' = \prod_j y_{i,j} \icov \prod_j m_{i,j}''$.
+
+    By induction hypothesis, $x_i \icov{\prod_j{m_{i,j}''}}$. Hence by the product rule again, 
+    \[ m = \prod_i x_i \icov{\prod_{i,j} m_{i,j}''} = {m''} \qedhere \]
+  \end{description}
+\end{proof}
+
+\begin{prop}
+  For any $m, m' \in \monoX$, $m \cov m' \iff m \icov{m'}$.
+\end{prop}
+
+\begin{proof}
+$(\LA)$ Routine induction on $m \icov m'$, using congruence of $\cov$ in the product rule.
+
+$(\RA)$ By induction on $m \thra m' + q$.
+
+  In the base case, the reduction is empty, so $m' = m$ and $q = 0$.  By reflexivity, $m \icov m'$.
+
+  For the induction step, suppose $m \cov m'$ by $m = x \cdot m_0$, $x \lra p_x$, $m_0 \cdot p_x \thra m' + q$.
+
+  By Proposition \ref{p:sum-red}, there exists a monomial $m_1$, such that $p_x = m_1 + p'$, 
+  $m_0 m_1 \thra m' + r$, and $m_0 \cdot p' \thra q'$, where $q = r + q'$.
+
+  By IH on $m_0 m_1 \thra m' + r$, we have $m_0 m_1 \icov m'$.
+
+  Applying the step rule with $p_x = p' + m_1$ to $m_1 \icov m_1$ yields $x \icov  m_1$.
+
+  By congruence, $x m_0 \icov m_1 m_0$.
+
+  By transitivity, $x m_0 \icov m'$.  That is, $m \icov m'$.
+\end{proof}
 
 Trivially, $p \cov q$ implies $p \gtE q$.
 Our next goal is to isolate conditions under which
@@ -390,52 +487,13 @@ the converse holds as well, so that $p \cov q \iff p \gtE q$.
 
 First we record an auxiliary lemma about the covering relation.
 
-\begin{prop}
+\begin{cor}
   \label{p:cov2} Let $m$ be a monomial.
   \[\prod x_i \cov m \iff m = \prod m_i \text{ and }\ \forall i. x_i \cov m_i\]
-  Moreover, the length of a given reduction $\prod x_i \thra m + q$ is 
-  bounded by the sum of the reductions $x_i \thra m_i + q_i$.
-\end{prop}
+\end{cor}
 
 \begin{proof}
-The converse is trivial because $\cov$ is a congruence.
-
-The forward direction is proved by induction on $\prod x_i \thra m + q$.
-
-The base case is only possible when $q = 0$ and $m = \prod x_i$. Then $m_i = x_i$ and $x_i \cov m_i$ by reflexivity.
-The length of all reductions here is 0.
-
-We now consider the inductive step. Suppose $\prod x_i \lra p \thra m + q$.
-
-Then $p = p_{y} \times \prod_{x_i \neq y} x_i$ for some $y$.
-
-To ease the notation, let us write $m_{\neq j} = \prod_{i \neq j} x_i$.
-
-By Proposition \ref{p:sum-red}, there exists a monomial $m'$ in $p$,
-so that $p = m' + p'$, and $m' \thra m + q'$.
-
-Applying the induction hypothesis to $m' \thra m + q'$ we find that,
-\begin{equation}
-   \label{e:yj}
-   m = \prod_{y_i \in m'} m_i, \qquad y_i \cov m_i
-\end{equation}
-As any monomial of $p$, $m'$ has the form $m'' \cdot m_{\neq j}$
-for some monomial $m''$ of $p_{x_j}$ --- and so $x_j \cov m''$.
-
-With $m = m'' \times m_{\neq j}$, \eqref{e:yj} can be further refined into
-\begin{align*}
-   % \label{e:zj1}
-   m &= \left(\prod_{i \neq j} m_i\right)
- \cdot \left(\prod_{z \in m''} m_z\right)  \\
- % \label{e:zj2}
-   &y_i \cov m_i \qquad (i \neq j) \\
-   &m'' \cov m_j := \prod_{z \in m''} m_z
-\end{align*}
-
-So we have $y_i \cov m_i$ for all $y_i \in m_{\neq j}$, and
-we also have $x_j \cov m'' \cov m_j$ and hence $x_j \cov m_j$.
-
-We conclude that $x_i \cov m_i$ for all $i$, where $m = \prod m_i$. \qedhere
+Combining the previous proposition with Remark \ref{r:cov-inv}.
 \end{proof}
 
 \subsection{The recurrent elements}
@@ -558,94 +616,6 @@ Let $\Xsc = \setof{x \in X \mid x \text{ is recurrent}}$.
     \DP 
   \]
 \end{dfn}
-
-\newcommand{\cmon}[1]{\mathsf{Cov}\left({#1}\right)}
-
-Proposal: add the following rule: 
-  \[
-  \AXC{$\phantom{\cmon{m_j}}$}
-  \RL{Var}
-  \UIC{$x \in \cmon{x}$}
-  \DP
-  \qquad 
-  \AXC{$p_x = p' + m'$}
-  \AXC{$m' \in \cmon m$}
-  \RL{Step}
-  \BIC{$x \in \cmon{m}$}
-  \DP
-  \qquad 
-  \AXC{$\forall i. x_i \in \cmon {m_i}$}
-  \RL{Prod}
-  \UIC{$\prod x_i \in \cmon{\prod m_i}$}
-  \DP
-\]
-
-Notice that, if $m' \in \cmon m$ and $m'$ is not a variable, then the last rule used in the derivation of 
-$m' \in \cmon m$ \emph{must} be the product rule.  Hence, for non-variable $m'$, any proof of $m' \in \cmon m$ 
-arises from a family of proofs $\setof{x_i \in \cmon{m_i}}$ where $m' = \prod x_i$.
-
-The relation $R(m_1,m_2) = m_1 \in \cmon{m_2}$ is reflexive because of Var and Prod rules.
-
-\begin{lemma} The relation thus defined is: 
-\begin{enumerate}
-\item Reflexive 
-\item Transitive 
-\item Is a congruence 
-\end{enumerate}
-\end{lemma} 
-
-\begin{lemma} Let $m_0, m_1, m_2, m_3 \in \monoX$.
-\begin{enumerate}
-  \item $m_0 \in \cmon {m_1}, m_0' \in \cmon {m_1'} \implies m_0m_1 \in \cmon {m_0'm_1'}$
-  \item $m_0 \in \cmon {m_1}, m_1 \in \cmon {m_2} \implies m_0 \in \cmon {m_2}$
-  \item $m_0 \in \cmon {m_1}, m_1 m_2 \in \cmon{m_3} \implies m_0 m_2 \in \cmon{m_3}$
-  \end{enumerate}
-\end{lemma}
-\begin{proof}  Let $m_0, m_1, m_2$ be given.
-\begin{enumerate}
-  \item Congruence
-  \item Transitivity 
-  We proceed by induction on $m_0 \in \cmon{m_1}$.
-  \begin{description}
-    \item[Var] If $m_0 = m_1 = x$, then the second hypothesis and the conclusion are the same term.
-    \item[Step] If $m_0 = x$, $p_x = p' + m'$, and $m' \in \cmon{m_1}$, then 
-    applying the induction hypothesis to the latter fact yields $m' \in \cmon m_2$.
-
-    By the Step rule, $m_0 \in \cmon m_2$.
-    \item[Prod] Suppose $m_0 = \prod x_i, m_1 = \prod m_i^1$, and $x_i \in \cmon {m_i^1}$ for each $i$.
-    Then also $\prod m_i^1 \in \cmon {m_2}$. 
-
-    By the observation preceding this lemma \hired{ref?}, for each $i$, we can write 
-    $m_i^1 = \prod y_{i,j}$, and the proof $m_i^1 \in \cmon{m_2}$ decomposes as a family  
-    \[ \prod_i \prod_j y_{i,j} \in \cmon{m_2}, m_2 = \prod_{i,j} m^2_{i,j}, \forall i, j. y_{i,j} \in \cmon{m^2_{i,j}} \]
-
-    By induction hypothesis, $x_i \in \cmon{\prod_j{m^2_{i,j}}}$. Hence by the product rule, 
-    \[ m_0 = \prod x_i \in \cmon{\prod_{i,j} m^2_{i,j}} = \cmon{m_2} \]
-  \end{description}
-\item By 1 and 2.
-\end{enumerate}
-\end{proof}
-
-\begin{prop}
-  For any monomials $m', m$, $m' \cov m \iff m' \in \cmon{m}$.
-\end{prop}
-
-\begin{proof}
-  Converse; still trivial.
-
-  Forward direction: 
-
-  Base case: Reflexivity. 
-
-  Suppose $m' \cov m$ by $m' = x \cdot m_0$, $x \lra p_x$, $m_0 \cdot p_x \thra m + q$.
-
-  By Proposition \ref{p:sum-red}, there exists a monomial $m_1$, such that $p_x = m_1 + p'$, and 
-  $m_0 m_1 \thra m + r$, and $m_0 \cdot p' \thra q'$, where $q = r + q'$.
-
-  By IH on $m_0 m_1 \thra m + r$, we have $m_0 m_1 \in \cmon m$. 
-
-  We consider the possible shapes of the derivation of $m_0 m_1 \in \cmon m$.
-\end{proof}
 
 
 \subsubsection{old branch}
