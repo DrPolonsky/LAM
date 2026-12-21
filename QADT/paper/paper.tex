@@ -456,7 +456,7 @@ Suppose $m \icov m'$ and $m' \icov m''$. We show $m \icov m''$ by induction on $
   \end{description}
 \end{proof}
 
-\begin{prop}
+\begin{prop}   \label{p:cov1}
   For any $m, m' \in \monoX$, $m \cov m' \iff m \icov{m'}$.
 \end{prop}
 
@@ -604,76 +604,10 @@ Let $\Xsc = \setof{x \in X \mid x \text{ is recurrent}}$.
   Thus $p \thra p' = q' + r' \thra q + r'' + r'$ and $p \cov q$.
 \end{proof}
 
-\subsection{Inductive characterization of variables covering a monomial}
-
-\subsubsection{new branch}
-
-\begin{dfn}
-  The class of \emph{non-nullable variables} is defined inductively by: 
-  \[
-    \AXC{$\bone \in p_x$}
-    \UIC{$x \in X^\ge_1$}
-    \DP 
-  \]
-\end{dfn}
-
-
-\subsubsection{old branch}
-
-\begin{dfn}
-  For any monomial $m$, we inductively define a set $\Xmon{m} \sse X$
-  that characterizes those variables $x$ that can generate the monomial $m$ by unfolding reductions.
-  % of ``variables that can generate an $m$ by unfolding reductions",
-  % which we will later show to be equal to $\setof{x \mid x \cov m}$.
-
-  \[
-  \AXC{$\phantom{\Xmon{m_j}}$}
-  \RL{Var}
-  \UIC{$x \in \Xmon{x}$}
-  \DP
-  \qquad \qquad
-  \AXC{$p_x = p' + \Pi y_j$}
-  \AXC{$\forall j.\ y_j \in \Xmon{m_j}$}
-  \RL{Mon}
-  \BIC{$x \in \Xmon{\Pi m_j}$}
-  \DP
-  \]
-\end{dfn}
-
-\begin{prop}
-  \label{p:cov1}
-  $x \cov m \iff x \in \Xmon{m}$
-\end{prop}
-
-\begin{proof}
-   The reverse direction is trivial.
-
-  The forward direction of is proved by induction
-  on the length of the reduction to $m + q$.
-
-  In the base case, an empty reduction from $x$ to $m + q$
-  yields $q = 0$ and $m = x$, whence $x \in \Xmon{m}$.
-
-  So it remains to consider the inductive step.
-
-    Suppose $x \lra p_x \thra m + q$.
-
-    By Proposition \ref{p:sum-red}, $p_x = p' + m'$, where $m'$ is a monomial,
-    $m' \thra m + r$, $p' \thra q'$, and $q = q' + r$.
-
-    Write $m' = \prod y_i$.  % \hired{Then $m' \cov m$ by a shorter reduction than $p_x \cov m$.}
-    By Proposition \ref{p:cov2}, $m = \prod m_i$, with each $y_i \cov m_i$.
-
-    These reductions are shorter because they do not include the original unfolding
-    $x \lra p_x$; by induction hypothesis, we obtain $y_i \in \Xmon{m_i}$.
-
-    Since $m = \prod m_i$, applying the Mon rule yields $x \in \Xmon{m}$.
-\end{proof}
-
+\hired{OLD.DELETE?}
 \begin{cor} \label{c:recXmon}
   If $m$ is recurrent, then $x \gtE m \iff x \in \Xmon{m}$.
 \end{cor}
-
 
 \subsection{The compactible elements}
 
