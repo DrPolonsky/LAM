@@ -46,6 +46,8 @@
 \newcommand{\rats}{\mathbb{Q}}
 \newcommand{\icov}{\succeq}
 
+\newcommand{\Xsc}{\Xcyc^+}
+
 \bibliographystyle{plain}
 
 \begin{document}
@@ -190,184 +192,14 @@ that we show to be confluent.
 \end{enumerate}
 \end{dfn}
 
-\begin{dfn} \hfill 
-We write $q \LRA q'$ if $q'$ results from $q$ by replacing zero or
-  more variable occurrences with the corresponding polynomials.
-  Formally, $\LRA$ is the relation on $\nat[X]$ defined inductively by the following rules.
-\[ 
-  \AXC{$x \in X$}
-  \UIC{$x \LRA x$}
-  \DP 
-  \qquad 
-  \AXC{$x \in X$}
-  \UIC{$x \LRA p_x$}
-  \DP 
-  \qquad 
-  \AXC{$\setof{x_i \LRA q_i}_{i \in I, x_i \in X}$}
-  \UIC{$\prod x_i \LRA \prod q_i$}
-  \DP 
-  \qquad 
-  \AXC{$\setof{m_i \LRA q_i}_{i \in I, m_i \in \monoX}$}
-  \UIC{$\sum m_i \LRA \sum q_i$}
-  \DP 
-\]
-\end{dfn}
-
-\begin{rmk}
-The relations $\lra, \LRA, \thra$ above are defined
-    for \emph{polynomials}; since these are represented as sums of monomials,
-    there is implicit conversion of the source and target of any unfolding reduction
-    to such representations.
-
-    In particular, we do \emph{not} have $x(y + z) \lra p_x(y + z)$ in general.
-
-    In contrast, we \emph{do} have $x(y + z) \LRA p_x(y + z)$ and $x(y + z) \thra p_x(y + z)$.
-\end{rmk}
-
-Our next goal is to prove a confluence theorem for unfolding reductions.
-This follows by a straightforward adaptation of the usual Martin-L\"of argument.
-
-\begin{prop} \hfill
-    \label{p:lra}
-  \begin{enumerate}
-    \item For $R \in \setof{\lra,\LRA,\thra}$, $pRq$ implies $\downe{q} \subseteq \downe{p}$.
-    \item $\lra \subseteq \LRA \subseteq \thra$. \label{p:lra-LRA}
-    % \item $\thra$ is transitive, hence
-    \item $\LRA^* \subseteq \thra$, where $\LRA^*$ is the reflexive--transitive closure of $\LRA$.
-    \label{p:lra-thra}
-    \item $\LRA$ is a congruence with respect to addition and multiplication, in particular
-    \item \label{p:lra-cong} $p \LRA p'$ implies $p q \LRA p' q$.
-  \end{enumerate}
-\end{prop}
-\begin{proof}
-Routine.
-\end{proof}
-
-\begin{lemma}(DP and PML for unfolding reductions)
-    \label{l:PML}
-  \begin{enumerate}
-    \item The parallel unfolding reduction satisfies the strong diamond property:
-    \[\begin{tikzcd}
-      {s} & {u} \\
-      {t} & {v}
-      \arrow[Rightarrow, from=1-1, to=1-2]
-      \arrow[Rightarrow, from=1-1, to=2-1]
-      \arrow[Rightarrow, dashed, from=1-2, to=2-2]
-      \arrow[Rightarrow, dashed, from=2-1, to=2-2]
-    \end{tikzcd}
-    \]
-    \item If $s \LRA t$ and $s \thra u$ then there exists a $v$ such that $t \thra v$ and $u \LRA v$.
-    \[\begin{tikzcd}
-      {s} & {u} \\
-      {t} & {v}
-      \arrow[two heads, from=1-1, to=1-2]
-      \arrow[Rightarrow, from=1-1, to=2-1]
-      \arrow[Rightarrow, dashed, from=1-2, to=2-2]
-      \arrow[two heads, dashed, from=2-1, to=2-2]
-    \end{tikzcd}
-    \]
-    \item If $s \lra t$ and $s \thra u$ then there exists a $v$ such that $t \thra v$ and $u \thra v$.
-  \[\begin{tikzcd}
-    {s} & {u} \\
-    {t} & {v}
-    \arrow[two heads, from=1-1, to=1-2]
-    \arrow[from=1-1, to=2-1]
-    \arrow[two heads, dashed, from=1-2, to=2-2]
-    \arrow[two heads, dashed, from=2-1, to=2-2]
-  \end{tikzcd}
-  \]
-\end{enumerate}
-\end{lemma}
-
-\begin{proof}
-  \begin{enumerate}
-    \item
-      Let $s = \sum m_j$, with each $m_j \in \monoX$.
-      By definition of $\LRA$, a reduction $s \LRA t$ is obtained from reductions 
-      $m_j \LRA t_j$, where $t_j \in \polyX$ and $t = \sum t_j$,
-      and similarly for $s \LRA u$.
-    So it suffices to verify the statement
-    for a monomial.
-
-    WLOG, let $s$ be a single monomial: $s = \prod_{i \in I} x_i$, with each $x_i \in X$.
-
-    Let $T$ be the set of $i \in I$ for which $x_i$ is unfolded in $s \LRA t$.
-
-    Let $U$ be the set of $i \in I$ for which $x_i$ is unfolded in $s \LRA u$.
-
-    Then $t = \prod_{i \in T} p_{x_i} \times \prod_{i \in I \setminus T} x_i$.
-
-    Also $u = \prod_{i \in U} p_{x_i} \times \prod_{i \in I \setminus U} x_i$.
-
-    Put $v = \prod_{i \in T \cup U} p_{x_i} \times \prod_{i \in I \setminus (T \cup U)} x_i$.
-
-    Then $t \LRA v$ by applying Proposition \ref{p:lra}.\ref{p:lra-cong} with $p = \prod_{i \in U \setminus T} x_i$.
-
-    Similarly, we get $u \LRA v$.
-
-    \item By tiling the diagram below using 1, and applying Proposition \ref{p:lra}.\ref{p:lra-thra}
-    to the bottom edge of the diagram.
-  \[ \begin{tikzcd}
-  	{s=s_0} & {s_1} & {s_2} & {\cdots} & {s_n=u} \\
-  	{t=t_0} & {t_1} & {t_2} & {\cdots} & {t_n=v}
-  	\arrow[rightarrow, from=1-1, to=1-2]
-  	\arrow[Rightarrow, from=1-1, to=2-1]
-  	\arrow[rightarrow, from=1-2, to=1-3]
-  	\arrow[Rightarrow, dashed, from=1-2, to=2-2]
-  	\arrow[rightarrow, from=1-3, to=1-4]
-  	\arrow[Rightarrow, dashed, from=1-3, to=2-3]
-  	\arrow[equals, dotted, from=1-4, to=1-5]
-  	\arrow[Rightarrow, dashed, from=1-4, to=2-4]
-  	\arrow[Rightarrow, dashed, from=1-5, to=2-5]
-  	\arrow[Rightarrow, dashed, from=2-1, to=2-2]
-  	\arrow[Rightarrow, dashed, from=2-2, to=2-3]
-  	\arrow[Rightarrow, dashed, from=2-3, to=2-4]
-  	\arrow[equals, dotted, from=2-4, to=2-5]
-  \end{tikzcd} \]
-  \item By the previous point and by parts \ref{p:lra-LRA} and \ref{p:lra-thra} of Proposition \ref{p:lra}.
-  \qedhere
-    \end{enumerate}
-\end{proof}
+The following fact should not surprise the reader; its short proof does not 
+involve anything beyond the standard techniques and is thus moved to the Appendix.
 
 \begin{prop}
   \label{p:CR}
 The unfolding reduction is confluent modulo semiring axioms:
 \[ p =_E q \iff \downe{p} \cap \downe{q} \neq \emptyset \]
 \end{prop}
-
-\begin{proof}
-The right-to-left implication is trivial.
-
-To prove the left-to-right implication, we proceed by induction on $p=_E q$.
-Since $=_E$ is the least congruence containing $\lra$ and semiring equality,
-any proof that $p=_E q$ is a finite sequence of $\lra$ reduction or expansion steps, interleaved with
-applications of semiring axioms.  We proceed by induction on the length of this sequence.
-\begin{description}
-\item[Base case.] If $p = q$ by the semiring axioms, then $\downe{p} = \downe{q}$, and both contain $p$.
-\item[Induction 1.] If $p \lra p' =_E q$, then by induction hypothesis,
-there exists $r \in \downe{p'} \cap \downe{q}$.  Since $\downe{p'} \subseteq \downe{p}$,
-also $r \in \downe{p} \cap \downe{q}$.
-\item[Induction 2.] If $p \longleftarrow p' =_E q$ then we proceed as follows.
-
-By IH, let $r \in \downe{p'} \cap \downe{q}$, so that $p' \thra r$ and $q \thra r$.
-
-By Lemma \ref{l:PML}, there exists a $u$ such that
-$p \thra u$ and $r \thra u$.
-
-So $q \thra r \thra u$ and $u \in \downe{p} \cap \downe{q}$. \qedhere
-\end{description}
-\end{proof}
-
-\begin{prop} Let $m_i$ be monomials and $q$ be a polynomial.
-  \label{p:sum-red}
-  \[ \sum m_i \thra q \iff q = \sum q_i \text{ and }\ \forall i. m_i \thra q_i \]
-  Moreover, the length of each reduction $m_i \thra q_i$ is no greater than that of 
-  $\sum m_i \thra q$.
-\end{prop}
-\begin{proof}
-    By induction on the length of the reduction $\Sigma m_i \thra q$. \qedhere
-\end{proof}
-
 
 \section{The covering preorder}
 
@@ -456,6 +288,23 @@ Suppose $m \icov m'$ and $m' \icov m''$. We show $m \icov m''$ by induction on $
   \end{description}
 \end{proof}
 
+\begin{prop} Let $m_i$ be monomials and $q$ be a polynomial.
+  \label{p:sum-red}
+  \begin{align}
+    \sum m_i \thra q &\iff q = \sum q_i \text{ and }\ \forall i.\; m_i \thra q_i  
+    \label{e:sr1}\\
+    \sum m_i \,\cov\, q \, &\iff  q = \sum q_i \text{ and }\ \forall i.\; m_i\, \cov\, q_i 
+      \label{e:sr2}
+\end{align}
+Moreover, the length of each constituent reduction $m_i \thra q_i$ ($m_i \cov q_i$) is no greater than that of $\sum m_i \thra q$
+($\sum m_i \cov q$).
+\end{prop}
+\begin{proof}
+  \eqref{e:sr1} follows by induction on the length of the reduction $\Sigma m_i \thra q$.
+
+  \eqref{e:sr2} follows by \eqref{e:sr1} and the definition of $\cov$.
+\end{proof}
+
 \begin{prop}   \label{p:cov1}
   For any $m, m' \in \monoX$, $m \cov m' \iff m \icov{m'}$.
 \end{prop}
@@ -497,6 +346,16 @@ Combining the previous proposition with Remark \ref{r:cov-inv}.
 \end{proof}
 
 \subsection{The recurrent elements}
+
+\begin{dfn}
+  $p \in \nat[X]$ is \emph{recurrent} iff
+  \[ p \thra q \implies q \cov p \]
+\end{dfn}
+
+\begin{notn}
+Let $\Xsc = \setof{x \in X \mid x \text{ is recurrent}}$.
+\end{notn}
+
 
 \begin{prop}
   % \begin{enumerate}
@@ -548,13 +407,6 @@ Combining the previous proposition with Remark \ref{r:cov-inv}.
 \end{enumerate}
 \end{proof}
 
-\begin{dfn}
-  $p \in \nat[X]$ is \emph{recurrent} iff
-  \[ p \thra q \implies q \cov p \]
-\end{dfn}
-
-\newcommand{\Xsc}{\Xcyc^+}
-Let $\Xsc = \setof{x \in X \mid x \text{ is recurrent}}$.
 
 \begin{cor} \label{p:sc=cov} \hfill
   \begin{enumerate}
@@ -1501,6 +1353,174 @@ Lenox thesis,
 Dummit Foote,
 more about type isomorphisms (di Cosmo),
 Reasoning isomorphically (ADT isomorphism paper)
+
+\section*{Appendix: Confluence of unfolding reductions}
+\begin{dfn} \hfill 
+We write $q \LRA q'$ if $q'$ results from $q$ by replacing zero or
+  more variable occurrences with the corresponding polynomials.
+  Formally, $\LRA$ is the relation on $\nat[X]$ defined inductively by the following rules.
+\[ 
+  \AXC{$x \in X$}
+  \UIC{$x \LRA x$}
+  \DP 
+  \qquad 
+  \AXC{$x \in X$}
+  \UIC{$x \LRA p_x$}
+  \DP 
+  \qquad 
+  \AXC{$\setof{x_i \LRA q_i}_{i \in I, x_i \in X}$}
+  \UIC{$\prod x_i \LRA \prod q_i$}
+  \DP 
+  \qquad 
+  \AXC{$\setof{m_i \LRA q_i}_{i \in I, m_i \in \monoX}$}
+  \UIC{$\sum m_i \LRA \sum q_i$}
+  \DP 
+\]
+\end{dfn}
+
+\begin{rmk}
+The relations $\lra, \LRA, \thra$ above are defined
+    for \emph{polynomials}; since these are represented as sums of monomials,
+    there is implicit conversion of the source and target of any unfolding reduction
+    to such representations.
+
+    In particular, we do \emph{not} have $x(y + z) \lra p_x(y + z)$ in general.
+
+    In contrast, we \emph{do} have $x(y + z) \LRA p_x(y + z)$ and $x(y + z) \thra p_x(y + z)$.
+\end{rmk}
+
+Our next goal is to prove a confluence theorem for unfolding reductions.
+This follows by a straightforward adaptation of the usual Martin-L\"of argument.
+
+\begin{prop} \hfill
+    \label{p:lra}
+  \begin{enumerate}
+    \item For $R \in \setof{\lra,\LRA,\thra}$, $pRq$ implies $\downe{q} \subseteq \downe{p}$.
+    \item $\lra \subseteq \LRA \subseteq \thra$. \label{p:lra-LRA}
+    % \item $\thra$ is transitive, hence
+    \item $\LRA^* \subseteq \thra$, where $\LRA^*$ is the reflexive--transitive closure of $\LRA$.
+    \label{p:lra-thra}
+    \item $\LRA$ is a congruence with respect to addition and multiplication, in particular
+    \item \label{p:lra-cong} $p \LRA p'$ implies $p q \LRA p' q$.
+  \end{enumerate}
+\end{prop}
+\begin{proof}
+Routine.
+\end{proof}
+
+\begin{lemma}(DP and PML for unfolding reductions)
+    \label{l:PML}
+  \begin{enumerate}
+    \item The parallel unfolding reduction satisfies the strong diamond property:
+    \[\begin{tikzcd}
+      {s} & {u} \\
+      {t} & {v}
+      \arrow[Rightarrow, from=1-1, to=1-2]
+      \arrow[Rightarrow, from=1-1, to=2-1]
+      \arrow[Rightarrow, dashed, from=1-2, to=2-2]
+      \arrow[Rightarrow, dashed, from=2-1, to=2-2]
+    \end{tikzcd}
+    \]
+    \item If $s \LRA t$ and $s \thra u$ then there exists a $v$ such that $t \thra v$ and $u \LRA v$.
+    \[\begin{tikzcd}
+      {s} & {u} \\
+      {t} & {v}
+      \arrow[two heads, from=1-1, to=1-2]
+      \arrow[Rightarrow, from=1-1, to=2-1]
+      \arrow[Rightarrow, dashed, from=1-2, to=2-2]
+      \arrow[two heads, dashed, from=2-1, to=2-2]
+    \end{tikzcd}
+    \]
+    \item If $s \lra t$ and $s \thra u$ then there exists a $v$ such that $t \thra v$ and $u \thra v$.
+  \[\begin{tikzcd}
+    {s} & {u} \\
+    {t} & {v}
+    \arrow[two heads, from=1-1, to=1-2]
+    \arrow[from=1-1, to=2-1]
+    \arrow[two heads, dashed, from=1-2, to=2-2]
+    \arrow[two heads, dashed, from=2-1, to=2-2]
+  \end{tikzcd}
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  \begin{enumerate}
+    \item
+      Let $s = \sum m_j$, with each $m_j \in \monoX$.
+      By definition of $\LRA$, a reduction $s \LRA t$ is obtained from reductions 
+      $m_j \LRA t_j$, where $t_j \in \polyX$ and $t = \sum t_j$,
+      and similarly for $s \LRA u$.
+    So it suffices to verify the statement
+    for a monomial.
+
+    WLOG, let $s$ be a single monomial: $s = \prod_{i \in I} x_i$, with each $x_i \in X$.
+
+    Let $T$ be the set of $i \in I$ for which $x_i$ is unfolded in $s \LRA t$.
+
+    Let $U$ be the set of $i \in I$ for which $x_i$ is unfolded in $s \LRA u$.
+
+    Then $t = \prod_{i \in T} p_{x_i} \times \prod_{i \in I \setminus T} x_i$.
+
+    Also $u = \prod_{i \in U} p_{x_i} \times \prod_{i \in I \setminus U} x_i$.
+
+    Put $v = \prod_{i \in T \cup U} p_{x_i} \times \prod_{i \in I \setminus (T \cup U)} x_i$.
+
+    Then $t \LRA v$ by applying Proposition \ref{p:lra}.\ref{p:lra-cong} with $p = \prod_{i \in U \setminus T} x_i$.
+
+    Similarly, we get $u \LRA v$.
+
+    \item By tiling the diagram below using 1, and applying Proposition \ref{p:lra}.\ref{p:lra-thra}
+    to the bottom edge of the diagram.
+  \[ \begin{tikzcd}
+  	{s=s_0} & {s_1} & {s_2} & {\cdots} & {s_n=u} \\
+  	{t=t_0} & {t_1} & {t_2} & {\cdots} & {t_n=v}
+  	\arrow[rightarrow, from=1-1, to=1-2]
+  	\arrow[Rightarrow, from=1-1, to=2-1]
+  	\arrow[rightarrow, from=1-2, to=1-3]
+  	\arrow[Rightarrow, dashed, from=1-2, to=2-2]
+  	\arrow[rightarrow, from=1-3, to=1-4]
+  	\arrow[Rightarrow, dashed, from=1-3, to=2-3]
+  	\arrow[equals, dotted, from=1-4, to=1-5]
+  	\arrow[Rightarrow, dashed, from=1-4, to=2-4]
+  	\arrow[Rightarrow, dashed, from=1-5, to=2-5]
+  	\arrow[Rightarrow, dashed, from=2-1, to=2-2]
+  	\arrow[Rightarrow, dashed, from=2-2, to=2-3]
+  	\arrow[Rightarrow, dashed, from=2-3, to=2-4]
+  	\arrow[equals, dotted, from=2-4, to=2-5]
+  \end{tikzcd} \]
+  \item By the previous point and by parts \ref{p:lra-LRA} and \ref{p:lra-thra} of Proposition \ref{p:lra}.
+  \qedhere
+    \end{enumerate}
+\end{proof}
+
+\begin{prop}
+The unfolding reduction is confluent modulo semiring axioms:
+\[ p =_E q \iff \downe{p} \cap \downe{q} \neq \emptyset \]
+\end{prop}
+
+\begin{proof}
+The right-to-left implication is trivial.
+
+To prove the left-to-right implication, we proceed by induction on $p=_E q$.
+Since $=_E$ is the least congruence containing $\lra$ and semiring equality,
+any proof that $p=_E q$ is a finite sequence of $\lra$ reduction or expansion steps, interleaved with
+applications of semiring axioms.  We proceed by induction on the length of this sequence.
+\begin{description}
+\item[Base case.] If $p = q$ by the semiring axioms, then $\downe{p} = \downe{q}$, and both contain $p$.
+\item[Induction 1.] If $p \lra p' =_E q$, then by induction hypothesis,
+there exists $r \in \downe{p'} \cap \downe{q}$.  Since $\downe{p'} \subseteq \downe{p}$,
+also $r \in \downe{p} \cap \downe{q}$.
+\item[Induction 2.] If $p \longleftarrow p' =_E q$ then we proceed as follows.
+
+By IH, let $r \in \downe{p'} \cap \downe{q}$, so that $p' \thra r$ and $q \thra r$.
+
+By Lemma \ref{l:PML}, there exists a $u$ such that
+$p \thra u$ and $r \thra u$.
+
+So $q \thra r \thra u$ and $u \in \downe{p} \cap \downe{q}$. \qedhere
+\end{description}
+\end{proof}
 \end{document}
 
 \begin{enumerate}
