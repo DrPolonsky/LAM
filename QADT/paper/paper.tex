@@ -362,13 +362,29 @@ If $p_x \cov x$ for each variable $x$ occuring in $p$, then $p$ is recurrent.
 
 \begin{proof}
   Suppose $p \thra q$. We will show $q \cov p$.
-  We proceed by induction on $p \thra q$.
+  By Proposition \ref{p:sum-red}, $p = \sum{m_i}$, and $q = \sum{q_i}$ with $m_i \thra q_i$.  By congruence of $\cov$, it suffices to prove the statement for a monomial, i.e., if $m \thra q$ and $p_x \cov x$ for all variables $x$ in $m$, then $q \cov m$.
+  We proceed by induction on $m \thra q$.
   \begin{description}
-    \item[Base case.] If the reduction is empty, then $p = q$, hence $q \cov p$.
-    \item[Induction.] Suppose $p \lra p' \thra q$.
-
-      By induction
-  \end{description}
+    \item[Base case.] If the reduction is empty, then $m = q$, and reflexivity provides $m = q \cov m$.
+    \item[Induction.] Suppose $m \thra q' \lra q$.
+    WLOG, let $q' = m_0y + r$ and $q = m_0p_y + r$.  Note that $y$ is not necessarily a variable occurring in $m$, thus it is not necessarily the case that $p_y \cov y$.
+    By induction hypothesis, $m_0p_y + r = q' \cov m$.  Proposition \ref{p:sum-red} splits our proof into two cases:
+    \begin{enumerate}
+    	\item Assume $r \cov m$.
+		Then $m_0p_y + r = q \cov r \cov m$.
+	\item Assume $m_0y \cov m$.
+		By Corollary \ref{p:cov2}, $m=m_1m_2$ with $m_0 \cov m_1$ and $y \cov m_2$.  
+		We claim that $p_y \cov m_2$, thus $q = m_0p_y + r \cov m_0p_y \cov m_1m_2 = m$.
+		By definition of $\cov$, there exists some $s$ such that $y \thra m_2 + s$.
+		\begin{itemize}
+			\item If this reduction is empty, then $m_2 = y$ (and $s = 0$).  Since $m = m_1m_2 = m_1y$, $y$ is a variable occurring in $m$.  By hypothesis, $p_y \cov y = m_2$.
+			\item If this reduction is non-empty, then it must include as its first step $y \lra p_y$. Then $p_y \thra m_2 + s$, and $p_y \cov m_2$.
+		\end{itemize}
+		In both cases, $q \cov m$, which is what we wanted to show.
+    \end{enumerate}
+    
+      
+   \end{description}
 \end{proof}
 
 
